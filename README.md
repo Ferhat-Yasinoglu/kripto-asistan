@@ -5,6 +5,11 @@ Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nö
 
 ![Kripto Asistan: «Sakin bir nöbetçi. Sen biriktir; o izlesin, gerektiğinde haber versin.» Yanında örnek bir Telegram sohbeti: fiyat uyarısı, plan hatırlatması ve /alim 50 komutu](docs/kapak.png)
 
+**[Telegram'da aç: @fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot)** · **[Canlı site](https://kripto-asistan.ferhatyasinoglu.workers.dev/)** · [Kendi kopyanı kur](#kurulum)
+
+Bot herkese açık: Telegram'da «Başlat»a basman yeter; hesap, e-posta ya da şifre gerekmez. Sakladığı tek şey sohbet
+numaran ve senin yazdığın alımlardır; `/unut` hepsini siler.
+
 **İçindekiler:** [Örnek mesajlar](#örnek-mesajlar) · [Kimin için](#kimin-için) · [Ne yapar](#ne-yapar) · [Ne yapmaz](#ne-yapmaz) · [Komutlar](#komutlar) · [Kurulum](#kurulum) ·
 [Ortak kip](#ortak-kip-isteğe-bağlı) · [Tanıtım sayfası](#tanıtım-sayfası) · [Ayarlar](#ayarlar) · [Veriler nereye gider](#veriler-nereye-gider) ·
 [Nasıl çalışır](#nasıl-çalışır) · [Geliştirme](#geliştirme) · [English](#english) · [Lisans](#lisans--license)
@@ -14,7 +19,8 @@ Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nö
 | **Ne** | Tek bir Cloudflare Worker ve bir Telegram botu |
 | **Kimin için** | Bitcoin'i düzenli alıp uzun süre tutan, konuya yeni biri |
 | **Maliyet** | Ücretsiz Cloudflare planı yeter; yapay zekâ özeti isteğe bağlı ve ücretlidir |
-| **Kurulum** | Bilgisayarsız, telefonun tarayıcısından altı adım |
+| **Hemen dene** | [@fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot) (ortak kip, en çok 40 kullanıcı) |
+| **Kendi kopyan** | Bilgisayarsız, telefonun tarayıcısından altı adım |
 | **Diller** | Türkçe ve İngilizce |
 | **Lisans** | MIT |
 
@@ -197,6 +203,8 @@ Yeni dil eklemek için `src/i18n.js` içine bir blok eklemek yeter. Katkılarda 
 ---
 
 ## English
+
+**Try it:** [@fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot) · [live site](https://kripto-asistan.ferhatyasinoglu.workers.dev/)
 
 A small Telegram watchdog for people who save in Bitcoin. It watches the price, news headlines and your own plan, and
 tells you when something matters. **It never gives buy/sell signals or price predictions.**
