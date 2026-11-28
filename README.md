@@ -3,7 +3,20 @@
 Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nöbetçi. Fiyatı, haberleri ve senin planını izler;
 önemli bir şey olduğunda haber verir. **Al-sat önerisi vermez, fiyat tahmini yapmaz.**
 
-*English summary below.*
+![Kripto Asistan tanıtım sayfası: siyah zemin üzerinde altın başlık «Sakin bir nöbetçi», «Telegram'da aç» düğmesi ve dört özellik kartı](docs/tanitim.png)
+
+**İçindekiler:** [Ne yapar](#ne-yapar) · [Ne yapmaz](#ne-yapmaz) · [Komutlar](#komutlar) · [Kurulum](#kurulum) ·
+[Ortak kip](#ortak-kip-isteğe-bağlı) · [Ayarlar](#ayarlar) · [Veriler nereye gider](#veriler-nereye-gider) ·
+[Nasıl çalışır](#nasıl-çalışır) · [Geliştirme](#geliştirme) · [English](#english) · [Lisans](#lisans--license)
+
+| | |
+| --- | --- |
+| **Ne** | Tek bir Cloudflare Worker ve bir Telegram botu |
+| **Kimin için** | Bitcoin'i düzenli alıp uzun süre tutan, konuya yeni biri |
+| **Maliyet** | Ücretsiz Cloudflare planı yeter; yapay zekâ özeti isteğe bağlı ve ücretlidir |
+| **Kurulum** | Bilgisayarsız, telefonun tarayıcısından altı adım |
+| **Diller** | Türkçe ve İngilizce |
+| **Lisans** | MIT |
 
 ## Ne yapar
 
@@ -34,14 +47,17 @@ Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nö
 | `/sil 2` | 2 numaralı alımı siler |
 | `/plan 3` | Düzenli alım günün ayın 3'ü; `/plan kapat` kapatır |
 | `/haber` | Son haberler |
-| `/sor …` | Sade dille açıklama (yapay zekâ anahtarı gerekir) |
+| `/sor …` | Sade dille açıklama (yapay zekâ anahtarı gerekir; ortak kipte kapalı) |
+| `/unut` | Bütün kayıtlarını siler ve bildirimleri durdurur (yalnızca ortak kipte) |
+| `/yardim` | Komut listesi |
 
-İngilizce karşılıkları da çalışır: `/status`, `/buy`, `/buys`, `/delete`, `/plan`, `/news`, `/ask`.
+İngilizce karşılıkları da çalışır: `/status`, `/buy`, `/buys`, `/delete`, `/plan`, `/news`, `/ask`, `/forget`, `/help`.
+Komut olmayan düz bir mesaj `/sor` gibi işlenir.
 
 ## Kurulum
 
-Her kurulum tek kişi içindir: kendi Cloudflare hesabında, kendi Telegram botunla çalışır. Ücretsiz Cloudflare planı yeter.
-Bilgisayar gerekmez; adımların hepsi telefonun tarayıcısından yapılabilir.
+Varsayılan kurulum tek kişi içindir: kendi Cloudflare hesabında, kendi Telegram botunla çalışır. Ücretsiz Cloudflare planı
+yeter. Bilgisayar gerekmez; adımların hepsi telefonun tarayıcısından yapılabilir.
 
 1. **Telegram botunu oluştur.** Telegram'da `@BotFather` ile konuş, `/newbot` yaz, bir ad ve `bot` ile biten bir kullanıcı
    adı ver. Verdiği token'ı sakla; kimseyle paylaşma.
@@ -57,7 +73,11 @@ Bilgisayar gerekmez; adımların hepsi telefonun tarayıcısından yapılabilir.
 6. **Sahiplen.** Botuna Telegram'dan `/start` yaz. İlk `/start` yazan sohbet botun sahibi olur; bot bundan sonra yalnızca
    o sohbete yanıt verir. Bu yüzden 5. adımdan hemen sonra yap.
 
-Sonra `/alim 50` ile ilk alımını kaydedebilir, `/durum` ile özete bakabilirsin. Uyarılar kendiliğinden gelir.
+Sonra `/alim 50` ile ilk alımını kaydedebilir, `/plan 3` ile düzenli alım gününü söyleyebilir, `/durum` ile özete
+bakabilirsin. Uyarılar kendiliğinden gelir.
+
+Denetim: `https://kripto-asistan.<hesap>.workers.dev/health` adresinde `storage`, `telegram`, `webhookSecret` ve `owner`
+değerleri `true` olmalı. Bu sayfa hiçbir gizli değer göstermez.
 
 İsteğe bağlı gizli değerler (aynı yerden, tür **Secret**): `ANTHROPIC_API_KEY` (haber özeti ve `/sor`; kullanım başına
 ücretlidir), `COINGECKO_API_KEY` (ücretsiz «demo» anahtarı; fiyat isteği sınıra takılırsa), `TELEGRAM_CHAT_ID` (sahibi
@@ -82,7 +102,8 @@ tanıtım sayfası gösterir. İkisi de Cloudflare panosundan düz değişken ol
 
 ## Ayarlar
 
-`wrangler.toml` içindeki `[vars]` bölümünden değişir; değiştirdikten sonra `npm run deploy`.
+`wrangler.toml` içindeki `[vars]` bölümünden ya da Cloudflare panosundan (Worker → Settings → Variables and Secrets)
+değişir. Dosyayı değiştirdiysen yeniden yayına al; panodan eklenen değişkenler yayında korunur.
 
 | Ayar | Varsayılan | Anlamı |
 | --- | --- | --- |
@@ -115,6 +136,32 @@ tanıtım sayfası gösterir. İkisi de Cloudflare panosundan düz değişken ol
 
 İzleme kodu, analitik ya da üçüncü taraf betik yoktur.
 
+## Nasıl çalışır
+
+Worker saatte bir uyanır (`17 * * * *`), fiyata bakar ve eşik aşıldıysa bir kez uyarır; aynı yöndeki uyarı 24 saat
+(haftalık pencerede 72 saat) yinelenmez. Günde bir kez, `DIGEST_HOUR` saatinden sonra hatırlatmaları ve haberleri denetler.
+Telegram'dan gelen mesajlar `/telegram` adresine düşer ve gizli bir başlıkla doğrulanır.
+
+| Adres | Ne yapar |
+| --- | --- |
+| `GET /` | Tanıtım sayfası (betiksiz, dış kaynaksız) |
+| `GET /health` | Kurulum durumu; gizli değer içermez |
+| `GET /setup` | Telegram webhook'unu bu Worker'a bağlar |
+| `POST /telegram` | Telegram webhook'u |
+
+| Dosya | İçeriği |
+| --- | --- |
+| `src/index.js` | Worker giriş noktası ve adresler |
+| `src/app.js` | Zamanlanmış kontrol ve Telegram komutları |
+| `src/rules.js` | Fiyat uyarısı kuralları |
+| `src/plan.js` | Alımlar, ortalama maliyet, bekleme süresi, hatırlatmalar |
+| `src/price.js` | Fiyat verisi (CoinGecko, yedek Kraken) |
+| `src/news.js` | RSS/Atom okuma ve haber seçimi |
+| `src/ai.js` | İsteğe bağlı yapay zekâ özeti |
+| `src/telegram.js`, `src/setup.js` | Telegram API, webhook kurulumu, sahiplik |
+| `src/site.js` | Tanıtım sayfası |
+| `src/i18n.js`, `src/config.js`, `src/state.js`, `src/time.js` | Metinler, ayarlar, KV, tarih yardımcıları |
+
 ## Geliştirme
 
 ```sh
@@ -141,7 +188,10 @@ tells you when something matters. **It never gives buy/sell signals or price pre
 It does not connect to any exchange and never asks for passwords, API keys or seed phrases. The holding period is only a
 counter you configure; it is not tax advice, and rules differ by country and change.
 
-Each deployment serves one person: your own Cloudflare account and your own Telegram bot. No computer needed:
+Commands: `/status`, `/buy 50`, `/buy 50 2026-12-01 [price]`, `/buys`, `/delete 2`, `/plan 3`, `/news`, `/ask …`, `/help`;
+in shared mode also `/forget`.
+
+By default each deployment serves one person: your own Cloudflare account and your own Telegram bot. No computer needed:
 
 1. Create a bot with `@BotFather` (`/newbot`) and keep the token private.
 2. Fork this repository.
@@ -152,7 +202,13 @@ Each deployment serves one person: your own Cloudflare account and your own Tele
    `"ok":true`.
 6. Send `/start` to your bot. The first chat to do so becomes the owner; the bot answers nobody else.
 
-Set `LANGUAGE = "en"` in `wrangler.toml` for English messages.
+Set `LANGUAGE = "en"` in `wrangler.toml` for English messages. `GET /health` shows the setup state without exposing any
+secret.
+
+**Shared mode (optional):** with `PUBLIC_MODE = "true"` and `BOT_USERNAME` set, the bot serves everyone who sends
+`/start` (up to `MAX_USERS`, 40 by default on the free plan), keeps each person's purchases separately, disables `/ask`,
+and the Worker's root address shows a landing page with an “Open in Telegram” button. The operator then holds other
+people's data and is responsible for the notices their country requires; `OPERATOR_CONTACT` is shown on the page.
 
 ## Lisans / License
 
