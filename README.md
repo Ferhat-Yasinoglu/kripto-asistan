@@ -98,7 +98,8 @@ yeter. Bilgisayar gerekmez; adımların hepsi telefonun tarayıcısından yapıl
    yazar); `"ok":true` görmelisin. Worker, webhook için rastgele bir gizli değer üretir, KV'de saklar ve Telegram'a kendi
    adresini bildirir. Adresi yeniden açmak gizli değeri yeniler.
    Aynı adım botun Telegram profilini de doldurur: açıklama, kısa açıklama ve komut menüsü dört dilde yazılır
-   (yanıtta `"profile":{"ok":true…}`). Botun adı ve resmi BotFather'dan ayarlanır.
+   (yanıtta `"profile":{"ok":true…}`). Botun adı ve resmi BotFather'dan ayarlanır; kare profil resmi
+   `docs/profil.png` dosyasında hazır (`/setuserpic`).
 6. **Sahiplen.** Botuna Telegram'dan `/start` yaz. İlk `/start` yazan sohbet botun sahibi olur; bot bundan sonra yalnızca
    o sohbete yanıt verir. Bu yüzden 5. adımdan hemen sonra yap.
 
