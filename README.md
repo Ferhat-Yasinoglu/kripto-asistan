@@ -5,7 +5,7 @@ Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nö
 
 ![Kripto Asistan: «Sakin bir nöbetçi. Sen biriktir; o izlesin, gerektiğinde haber versin.» Yanında örnek bir Telegram sohbeti: fiyat uyarısı, plan hatırlatması ve /alim 50 komutu](docs/kapak.png)
 
-**[Telegram'da aç: @fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot)** · **[Canlı site](https://kripto-asistan.ferhatyasinoglu.workers.dev/)** · [Kendi kopyanı kur](#kurulum)
+**[Telegram'da aç: @fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot)** · **[Canlı site](https://kripto-asistan.fyajan.com/)** · [Kendi kopyanı kur](#kurulum)
 
 Bot herkese açık: Telegram'da «Başlat»a basman yeter; hesap, e-posta ya da şifre gerekmez. Sakladığı tek şey sohbet
 numaran ve senin yazdığın alımlardır; `/unut` hepsini siler.
@@ -216,7 +216,7 @@ Yeni dil eklemek için `src/i18n.js` (bot) ve `src/site.js` (tanıtım sayfası)
 
 ## English
 
-**Try it:** [@fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot) · [live site](https://kripto-asistan.ferhatyasinoglu.workers.dev/)
+**Try it:** [@fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot) · [live site](https://kripto-asistan.fyajan.com/)
 
 A small Telegram watchdog for people who save in Bitcoin. It watches the price, news headlines and your own plan, and
 tells you when something matters. **It never gives buy/sell signals or price predictions.**
