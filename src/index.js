@@ -1,7 +1,7 @@
 // Cloudflare Worker giriş noktası.
 //   scheduled → saatte bir fiyat, günde bir hatırlatma ve haber kontrolü
 //   POST /telegram → Telegram webhook'u (gizli başlıkla doğrulanır)
-//   GET / → tanıtım sayfası
+//   GET / → tanıtım sayfası (tarayıcının dilinde); /tr /de /en /fa → o dilde
 //   GET /health → kurulum durumu (gizli değer içermez)
 //   GET /setup → Telegram webhook'unu bu Worker'a bağlar; gizli değeri kendisi üretir ve KV'de saklar
 
@@ -10,7 +10,9 @@ import { runScheduled, handleMessage } from './app.js';
 import { safeEqual, setupWebhook } from './telegram.js';
 import { loadWebhook, saveWebhook } from './state.js';
 import { ownerChat } from './setup.js';
-import { landingPage } from './site.js';
+import { landingPage, preferredLang } from './site.js';
+import { loadMarket } from './state.js';
+import { LANGS } from './i18n.js';
 
 // /setup ile üretilen gizli değer önceliklidir; yoksa elle girilmiş WEBHOOK_SECRET kullanılır.
 async function webhookSecret(env) {
@@ -31,10 +33,17 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    if (request.method === 'GET' && url.pathname === '/') {
-      return new Response(landingPage(readConfig(env)), {
+    // Tanıtım sayfası: / tarayıcının diline göre, /tr /de /en /fa doğrudan o dilde.
+    const pageLang = url.pathname === '/' ? '' : url.pathname.slice(1).replace(/\/$/, '');
+    if (request.method === 'GET' && (url.pathname === '/' || LANGS.includes(pageLang))) {
+      const cfg = readConfig(env);
+      const lang = pageLang || preferredLang(request.headers.get('accept-language'), cfg.lang);
+      const market = env.STATE ? await loadMarket(env.STATE).catch(() => null) : null;
+      return new Response(landingPage(cfg, { lang, market }), {
         headers: {
           'content-type': 'text/html; charset=utf-8',
+          'content-language': lang,
+          'vary': 'Accept-Language',
           'cache-control': 'public, max-age=300',
           'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
           'x-content-type-options': 'nosniff',

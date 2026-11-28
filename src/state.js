@@ -29,6 +29,9 @@ export async function forget(kv, scope = null) {
   await kv.delete(scoped('purchases', scope));
   await kv.delete(scoped('settings', scope));
 }
+// Son ölçülen fiyat: tanıtım sayfasındaki canlı şerit buradan okur (sayfa dış istek yapmaz).
+export const loadMarket = (kv) => get(kv, 'market', null);
+export const saveMarket = (kv, value) => put(kv, 'market', value);
 export const loadMeta = (kv) => get(kv, 'meta', {});
 export const saveMeta = (kv, value) => put(kv, 'meta', value);
 export const loadWebhook = (kv) => get(kv, 'webhook', null);

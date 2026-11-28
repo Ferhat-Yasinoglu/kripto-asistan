@@ -3,7 +3,7 @@
 // («SEYİR») tasarım dilini izler: her zaman koyu; siyah, altın ve tek bir işaret rengi (kor); serif
 // başlıklar, eş aralıklı küçük etiketler, altın kareli zemin ve köşe işaretli paneller. Hareket yoktur.
 
-import { esc } from './i18n.js';
+import { esc, strings, formatters, LANGS } from './i18n.js';
 
 const REPO = 'https://github.com/Ferhat-Yasinoglu/kripto-asistan';
 const attr = (s) => esc(s).replace(/"/g, '&quot;');
@@ -19,6 +19,14 @@ const TEXT = {
     doesHead: 'Dört iş, başka bir şey değil.',
     notHead: 'Sana ne yapacağını söylemez.',
     dataHead: 'Yalnızca senin yazdıkların.',
+    live: 'Canlı',
+    liveAt: 'Son ölçüm',
+    d24: '24 saat',
+    d7: '7 gün',
+    ath: 'Zirveden',
+    sample: 'Örnek sohbet',
+    ticker: ['Fiyat uyarısı', 'Haberler', 'Plan hatırlatması', 'Bekleme süresi', 'Birikim özeti', 'Al-sat önerisi yok'],
+    buyCmd: '/alim 50',
     tagline: 'Bitcoin biriktirenler için sakin bir nöbetçi. Fiyatı, haberleri ve senin planını izler; önemli bir şey olduğunda Telegram’dan haber verir.',
     open: 'Telegram’da aç',
     openHint: 'Açılan sohbette «Başlat»a bas. Hesap, e-posta ya da şifre gerekmez.',
@@ -40,7 +48,7 @@ const TEXT = {
     dataTitle: 'Hangi veriyi saklar',
     data: [
       'Telegram sohbet numaran (sana mesaj gönderebilmek için).',
-      'Senin yazdığın alımlar ve seçtiğin plan günü.',
+      'Senin yazdığın alımlar, seçtiğin plan günü ve dil.',
       'Başka hiçbir şey: adın, telefon numaran ya da mesajların saklanmaz.',
     ],
     forget: 'Bota /unut yazdığında bütün kayıtların silinir ve bildirimler durur.',
@@ -58,6 +66,14 @@ const TEXT = {
     doesHead: 'Four jobs, nothing else.',
     notHead: 'It never tells you what to do.',
     dataHead: 'Only what you type.',
+    live: 'Live',
+    liveAt: 'Last reading',
+    d24: '24 hours',
+    d7: '7 days',
+    ath: 'From the high',
+    sample: 'Sample chat',
+    ticker: ['Price alerts', 'News', 'Plan reminders', 'Holding period', 'Savings summary', 'No buy or sell calls'],
+    buyCmd: '/buy 50',
     tagline: 'A calm watchdog for people who save in Bitcoin. It watches the price, the news and your own plan, and tells you on Telegram when something matters.',
     open: 'Open in Telegram',
     openHint: 'Press “Start” in the chat that opens. No account, email or password needed.',
@@ -79,7 +95,7 @@ const TEXT = {
     dataTitle: 'What it stores',
     data: [
       'Your Telegram chat id (so it can message you).',
-      'The purchases you type and the plan day you choose.',
+      'The purchases you type, the plan day and the language you choose.',
       'Nothing else: no name, phone number or messages.',
     ],
     forget: 'Send /forget to the bot to delete everything and stop notifications.',
@@ -87,96 +103,301 @@ const TEXT = {
     source: 'Source code (MIT)',
     foot: 'An open-source tool, provided “as is”. Your decisions and their results are your own.',
   },
+  de: {
+    title: 'Kripto Asistan',
+    kicker: 'Kurs · Nachrichten · Plan',
+    heroKicker: 'Für alle, die sparen',
+    lead: 'Er beobachtet den Bitcoin-Kurs, die Nachrichten und deinen eigenen Plan und meldet sich per Telegram, wenn etwas wichtig ist.',
+    headline: 'Ein ruhiger Wächter.',
+    subline: 'Du sparst; er beobachtet und meldet sich, wenn es darauf ankommt.',
+    doesHead: 'Vier Aufgaben, sonst nichts.',
+    notHead: 'Er sagt dir nie, was du tun sollst.',
+    dataHead: 'Nur, was du selbst einträgst.',
+    live: 'Live',
+    liveAt: 'Letzte Messung',
+    d24: '24 Stunden',
+    d7: '7 Tage',
+    ath: 'Zum Hoch',
+    sample: 'Beispiel-Chat',
+    ticker: ['Kursmeldungen', 'Nachrichten', 'Spartag-Erinnerung', 'Haltefrist', 'Übersicht', 'Keine Kauf- oder Verkaufstipps'],
+    buyCmd: '/kauf 50',
+    tagline: 'Ein ruhiger Wächter für alle, die in Bitcoin sparen. Er beobachtet Kurs, Nachrichten und deinen Plan und meldet sich per Telegram, wenn etwas wichtig ist.',
+    open: 'In Telegram öffnen',
+    openHint: 'Tippe im Chat auf „Starten“. Kein Konto, keine E-Mail, kein Passwort nötig.',
+    own: 'Eigene Kopie betreiben',
+    ownHint: 'Diese Installation dient nur ihrem Besitzer. Der Code ist offen; du kannst deinen eigenen Bot betreiben.',
+    doesTitle: 'Was er tut',
+    does: [
+      ['Kursmeldung', 'Meldet sich einmal, wenn sich der Kurs in 24 Stunden oder 7 Tagen stark bewegt.'],
+      ['Nachrichten', 'Schlagzeilen zu Steuern, Regulierung und Börsen am selben Tag; den Rest einmal pro Woche.'],
+      ['Plan-Erinnerung', 'Erinnert an deinen Spartag und an den Tag, an dem die Haltefrist eines Kaufs endet.'],
+      ['Übersicht', 'Berechnet aus deinen eingetragenen Käufen Einzahlung, Durchschnittspreis und aktuellen Wert.'],
+    ],
+    notTitle: 'Was er nicht tut',
+    nots: [
+      'Er sagt nie „jetzt kaufen“ oder „jetzt verkaufen“ und macht keine Kursprognosen.',
+      'Er verbindet sich mit keiner Börse. Er fragt nie nach Passwort, API-Schlüssel oder Wiederherstellungswörtern; eine Nachricht, die danach fragt, stammt nicht von diesem Bot.',
+      'Er gibt keine Anlage- oder Steuerberatung. Alles, was er zeigt, dient nur der Information.',
+    ],
+    dataTitle: 'Was er speichert',
+    data: [
+      'Die Nummer deines Telegram-Chats (um dir schreiben zu können).',
+      'Die Käufe, die du einträgst, deinen Spartag und deine Sprache.',
+      'Sonst nichts: weder Name noch Telefonnummer noch Nachrichten.',
+    ],
+    forget: 'Mit /vergessen löschst du alles und stoppst die Meldungen.',
+    operator: 'Betrieben von',
+    source: 'Quellcode (MIT)',
+    foot: 'Ein quelloffenes Werkzeug, bereitgestellt „wie es ist“. Deine Entscheidungen und ihre Folgen liegen bei dir.',
+  },
+  fa: {
+    title: 'Kripto Asistan',
+    kicker: 'قیمت · خبر · برنامه',
+    heroKicker: 'برای پس‌اندازکنندگان',
+    lead: 'قیمت بیت‌کوین، خبرها و برنامهٔ خود شما را زیر نظر دارد و هر وقت چیز مهمی پیش بیاید در تلگرام خبر می‌دهد.',
+    headline: 'نگهبانی آرام.',
+    subline: 'شما پس‌انداز کنید؛ او نگاه می‌کند و هر وقت لازم شد خبر می‌دهد.',
+    doesHead: 'چهار کار، نه بیشتر.',
+    notHead: 'هرگز نمی‌گوید چه کار کنید.',
+    dataHead: 'فقط آنچه خودتان می‌نویسید.',
+    live: 'زنده',
+    liveAt: 'آخرین اندازه‌گیری',
+    d24: '۲۴ ساعت',
+    d7: '۷ روز',
+    ath: 'از بالاترین قیمت',
+    sample: 'گفت‌وگوی نمونه',
+    ticker: ['هشدار قیمت', 'خبرها', 'یادآوری برنامه', 'مدت نگهداری', 'خلاصهٔ پس‌انداز', 'بدون توصیهٔ خرید و فروش'],
+    buyCmd: '/buy 50',
+    tagline: 'نگهبانی آرام برای کسانی که بیت‌کوین پس‌انداز می‌کنند. قیمت، خبرها و برنامهٔ شما را زیر نظر دارد و هر وقت چیز مهمی پیش بیاید در تلگرام خبر می‌دهد.',
+    open: 'بازکردن در تلگرام',
+    openHint: 'در گفت‌وگویی که باز می‌شود «شروع» را بزنید. حساب، ایمیل یا گذرواژه لازم نیست.',
+    own: 'نسخهٔ خودتان را راه‌اندازی کنید',
+    ownHint: 'این نصب فقط به مالک خود خدمت می‌دهد. کد باز است؛ می‌توانید ربات خودتان را راه‌اندازی کنید.',
+    doesTitle: 'چه می‌کند',
+    does: [
+      ['هشدار قیمت', 'اگر قیمت در ۲۴ ساعت یا ۷ روز به‌شدت تغییر کند، یک بار خبر می‌دهد.'],
+      ['خبرها', 'خبرهای مالیات، قانون و صرافی‌ها را همان روز و بقیه را هفته‌ای یک بار می‌فرستد.'],
+      ['یادآوری برنامه', 'روز خرید منظم و روز کامل‌شدن مدت نگهداری خریدهایتان را یادآوری می‌کند.'],
+      ['خلاصهٔ پس‌انداز', 'از خریدهایی که می‌نویسید، کل پرداختی، میانگین قیمت خرید و ارزش روز را حساب می‌کند.'],
+    ],
+    notTitle: 'چه نمی‌کند',
+    nots: [
+      'نمی‌گوید «الان بخرید» یا «الان بفروشید» و قیمت را پیش‌بینی نمی‌کند.',
+      'به هیچ صرافی وصل نمی‌شود. گذرواژه، کلید API یا عبارت بازیابی نمی‌خواهد؛ پیامی که چنین چیزی بخواهد از این ربات نیست.',
+      'توصیهٔ سرمایه‌گذاری یا مالیاتی نمی‌کند. هر چه نشان می‌دهد فقط برای آگاهی است.',
+    ],
+    dataTitle: 'چه چیزی را نگه می‌دارد',
+    data: [
+      'شمارهٔ گفت‌وگوی تلگرام شما (تا بتواند پیام بفرستد).',
+      'خریدهایی که می‌نویسید، روز برنامه و زبان انتخابی شما.',
+      'هیچ چیز دیگر: نه نام، نه شمارهٔ تلفن و نه پیام‌هایتان.',
+    ],
+    forget: 'با نوشتن /forget همهٔ اطلاعات شما پاک و اعلان‌ها متوقف می‌شود.',
+    operator: 'گرداننده',
+    source: 'کد منبع (MIT)',
+    foot: 'ابزاری متن‌باز است و «همان‌گونه که هست» ارائه می‌شود. تصمیم‌ها و پیامدهایشان با خود شماست.',
+  },
 };
 
-const MARK = '<svg viewBox="0 0 48 48" width="44" height="44" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="21" stroke="#8c6a1e"/><circle cx="24" cy="24" r="16.5" stroke="#2e281b"/><path d="M24 1v5M24 42v5M1 24h5M42 24h5" stroke="#d4a840"/><path d="m24 9 4 15-4 15-4-15z" fill="#1a1712" stroke="#8c6a1e"/><path d="m24 9 4 15h-8z" fill="#ffd36e"/><circle cx="24" cy="24" r="1.6" fill="#040405" stroke="#ffd36e"/></svg>';
+// Pusula işareti: dış halka ağır ağır döner, ibre kuzeyi arar gibi salınır (yalnızca transform).
+const MARK = '<svg class="mark" viewBox="0 0 48 48" width="44" height="44" fill="none" aria-hidden="true"><g class="ring"><circle cx="24" cy="24" r="21" stroke="#8c6a1e"/><path d="M24 1v5M24 42v5M1 24h5M42 24h5" stroke="#d4a840"/><path d="M7.7 7.7l2.5 2.5M37.8 37.8l2.5 2.5M40.3 7.7l-2.5 2.5M10.2 37.8l-2.5 2.5" stroke="#6b4a12"/></g><circle cx="24" cy="24" r="16.5" stroke="#2e281b"/><g class="needle"><path d="m24 9 4 15-4 15-4-15z" fill="#1a1712" stroke="#8c6a1e"/><path d="m24 9 4 15h-8z" fill="#ffd36e"/></g><circle cx="24" cy="24" r="1.6" fill="#040405" stroke="#ffd36e"/></svg>';
 
+const NAMES = { tr: 'Türkçe', de: 'Deutsch', en: 'English', fa: 'فارسی' };
+
+// Hareket kuralları Pusula'nın tanıtım sayfasındaki gibidir: yalnızca transform ve opacity oynar,
+// parlamalar hareket etmez, «hareketi azalt» tercihi her şeyi durdurur. Betik yoktur.
 const CSS = `
-:root{color-scheme:dark;--void:#040405;--hull:#0a0a0c;--deck:#111013;--bezel:#1a1712;--rule:#2e281b;--rule-soft:#1d1a13;--graticule:rgba(212,168,64,.07);--gold-deep:#6b4a12;--gold-lo:#8c6a1e;--gold:#d4a840;--gold-hi:#ffd36e;--foam:#f7f0df;--mist:#bfb293;--mist-dim:#8a7e64;--ember:#ff7a45;--serif:ui-serif,"New York","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"JetBrains Mono","Fira Code","SF Mono",Menlo,Consolas,monospace}
+:root{color-scheme:dark;--void:#040405;--hull:#0a0a0c;--deck:#111013;--bezel:#1a1712;--rule:#2e281b;--rule-soft:#1d1a13;--graticule:rgba(212,168,64,.07);--gold-deep:#6b4a12;--gold-lo:#8c6a1e;--gold:#d4a840;--gold-hi:#ffd36e;--foam:#f7f0df;--mist:#bfb293;--mist-dim:#8a7e64;--ember:#ff7a45;--serif:ui-serif,"New York","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"JetBrains Mono","Fira Code","SF Mono",Menlo,Consolas,monospace;--ease:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box}
-html{background:var(--void)}
-body{margin:0;background:var(--void);color:var(--foam);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;position:relative;isolation:isolate;min-height:100vh}
+html{background:var(--void);overflow-x:clip}
+body{margin:0;background:var(--void);color:var(--foam);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;position:relative;isolation:isolate;min-height:100vh;overflow-x:hidden}
 body::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(to right,var(--graticule) 1px,transparent 1px),linear-gradient(to bottom,var(--graticule) 1px,transparent 1px);background-size:48px 48px}
-body::before{content:"";position:absolute;inset:0 0 auto;height:44rem;z-index:-1;pointer-events:none;background:radial-gradient(60rem 30rem at 50% -8rem,rgba(212,168,64,.13),transparent 70%)}
-main{max-width:68rem;margin:0 auto;padding:0 16px}
-.bar{display:flex;align-items:center;gap:12px;padding:20px 0;border-bottom:1px solid var(--rule-soft)}
+body::before{content:"";position:absolute;inset:0 0 auto;height:44rem;z-index:-1;pointer-events:none;background:radial-gradient(60rem 30rem at 50% -8rem,rgba(212,168,64,.14),transparent 70%);animation:breathe 7s ease-in-out infinite alternate}
+main{max-width:72rem;margin:0 auto;padding:0 16px}
+.bar{display:flex;align-items:center;gap:12px;padding:18px 0;border-bottom:1px solid var(--rule-soft);position:relative;overflow-x:clip}
+.bar::after{content:"";position:absolute;inset-inline-start:0;bottom:0;width:120px;height:1px;background:linear-gradient(90deg,transparent,var(--gold-hi),transparent);animation:comet 9s linear infinite}
 .bar b{font:500 1.25rem/1 var(--serif);letter-spacing:-.01em}
-.bar .kicker{margin-left:auto;text-align:right}
+.mark{flex:none}
+.mark .ring{transform-origin:24px 24px;animation:spin 60s linear infinite}
+.mark .needle{transform-origin:24px 24px;animation:seek 6s ease-in-out infinite}
+.langs{margin-inline-start:auto;display:flex;gap:4px}
+.langs a{font:12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--mist);padding:9px 10px;border-radius:999px;border:1px solid transparent;transition:color .18s,border-color .18s}
+.langs a:hover{color:var(--gold-hi);border-color:var(--rule)}
+.langs a[aria-current]{color:var(--gold-hi);border-color:var(--gold-lo);background:var(--bezel)}
 .kicker{font:12px/1.4 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:0}
-.hero{padding:72px 0 64px;max-width:52rem}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,26rem);gap:56px;align-items:center;padding:72px 0 56px;position:relative}
+.hero>div>*{animation:rise .9s var(--ease) backwards}
+.hero>div>:nth-child(2){animation-delay:.08s}.hero>div>:nth-child(3){animation-delay:.16s}.hero>div>:nth-child(4){animation-delay:.24s}.hero>div>:nth-child(5){animation-delay:.32s}.hero>div>:nth-child(6){animation-delay:.4s}
 h1{font:500 clamp(2.375rem,.95rem + 5.8vw,5.25rem)/.98 var(--serif);letter-spacing:-.02em;text-wrap:balance;margin:16px 0 20px}
 .italic{font:italic clamp(1.125rem,.9rem + 1vw,1.6rem)/1.2 var(--serif);color:var(--gold-hi);margin:0 0 24px;text-wrap:balance}
 .lead{font-size:clamp(1rem,.94rem + .3vw,1.125rem);color:var(--mist);max-width:40rem;margin:0 0 32px;text-wrap:pretty}
-.cta{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:12px 26px;border-radius:999px;background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:#1a1206;font-weight:650;text-decoration:none;box-shadow:0 0 0 1px rgba(255,211,110,.5),0 8px 32px -8px rgba(212,168,64,.55)}
-.cta:hover{background:var(--gold-hi)}
+.cta{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:12px 26px;border-radius:999px;background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:#1a1206;font-weight:650;text-decoration:none;transition:transform .18s var(--ease)}
+.cta::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 1px rgba(255,211,110,.5),0 8px 32px -8px rgba(212,168,64,.75);animation:pulse 3.2s ease-in-out infinite}
+.cta:hover{transform:translateY(-2px)}
+.cta:active{transform:translateY(0) scale(.98)}
+.cta .arr{display:inline-block;transition:transform .18s var(--ease)}
+.cta:hover .arr{transform:translateX(4px)}
+[dir=rtl] .bar::after{animation-name:cometr}
+[dir=rtl] .cta .arr{transform:scaleX(-1)}
+[dir=rtl] .cta:hover .arr{transform:scaleX(-1) translateX(4px)}
 .cta:focus-visible,a:focus-visible{outline:none;box-shadow:0 0 0 2px var(--void),0 0 0 4px var(--gold-hi)}
 .hint{font-size:.875rem;color:var(--mist-dim);margin:16px 0 0;max-width:34rem}
-section{padding:48px 0;border-top:1px solid var(--rule-soft)}
+.panel{position:relative;background:var(--deck);border:1px solid var(--rule);border-radius:20px;padding:24px;box-shadow:0 24px 64px -28px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,228,160,.06)}
+.panel::before{--b:10px;--c:var(--gold);content:"";position:absolute;inset:-1px;pointer-events:none;background:linear-gradient(var(--c),var(--c)) top left/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) top left/1px var(--b) no-repeat,linear-gradient(var(--c),var(--c)) top right/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) top right/1px var(--b) no-repeat,linear-gradient(var(--c),var(--c)) bottom left/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) bottom left/1px var(--b) no-repeat,linear-gradient(var(--c),var(--c)) bottom right/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) bottom right/1px var(--b) no-repeat;transition:transform .7s var(--ease)}
+.panel:hover::before{transform:scale(1.025)}
+.chat{display:flex;flex-direction:column;gap:10px;padding:18px;animation:rise 1s var(--ease) .3s backwards}
+.chat .head{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--rule);font:12px/1 var(--mono);letter-spacing:.06em;color:var(--mist)}
+.dot{position:relative;flex:none;width:9px;height:9px;border-radius:50%;background:var(--gold-hi)}
+.dot::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid var(--gold-hi);animation:ping 2.4s ease-out infinite}
+.b{max-width:88%;padding:10px 14px;border-radius:14px;border:1px solid var(--rule);background:var(--bezel);font-size:.9375rem;line-height:1.45;white-space:pre-line;animation:12s linear infinite both}
+.b b{font-weight:650}
+.b.u{align-self:flex-end;background:rgba(212,168,64,.16);border-color:var(--gold-lo);color:var(--gold-hi);font:.875rem/1.45 var(--mono);direction:ltr}
+.b:nth-of-type(2){animation-name:m1}.b:nth-of-type(3){animation-name:m2}.b:nth-of-type(4){animation-name:m3}.b:nth-of-type(5){animation-name:m4}
+.live{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:0;margin:0 0 8px;border:1px solid var(--rule);border-radius:20px;background:var(--hull);overflow:hidden;position:relative}
+.live::after{content:"";position:absolute;top:0;bottom:0;width:30%;inset-inline-start:0;background:linear-gradient(90deg,transparent,rgba(255,211,110,.07),transparent);animation:sweep 6s cubic-bezier(.37,0,.63,1) infinite;pointer-events:none}
+.live>div{padding:18px 22px;border-inline-start:1px solid var(--rule-soft)}
+.live>div:first-child{border:0;display:flex;align-items:center;gap:10px;font:12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-hi)}
+.live dt{font:12px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mist-dim);margin:0 0 6px}
+.live dd{margin:0;font:600 clamp(1.15rem,.9rem + 1vw,1.6rem)/1.1 var(--mono);font-variant-numeric:tabular-nums;color:var(--foam);direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.live dd small{font-size:.7em;color:var(--gold)}
+.livenote{font:12px/1.4 var(--mono);color:var(--mist-dim);margin:0 0 8px;letter-spacing:.04em}
+.tick{overflow:hidden;border-block:1px solid var(--rule-soft);margin:40px 0 0;padding:14px 0;direction:ltr;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.tick div{display:flex;gap:40px;width:max-content;animation:marquee 38s linear infinite}
+.tick span{font:12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mist-dim);white-space:nowrap;display:flex;align-items:center;gap:40px}
+.tick span::after{content:"";width:5px;height:5px;transform:rotate(45deg);background:var(--gold-lo)}
+section{padding:56px 0;border-top:1px solid var(--rule-soft)}
+.tick+section{border-top:0}
 h2{font:500 clamp(1.75rem,1.25rem + 2vw,2.75rem)/1.04 var(--serif);letter-spacing:-.02em;margin:10px 0 28px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.panel{position:relative;background:var(--deck);border:1px solid var(--rule);border-radius:20px;padding:24px;box-shadow:0 24px 64px -28px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,228,160,.06)}
-.panel::before{--b:10px;--c:var(--gold);content:"";position:absolute;inset:-1px;pointer-events:none;background:linear-gradient(var(--c),var(--c)) top left/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) top left/1px var(--b) no-repeat,linear-gradient(var(--c),var(--c)) top right/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) top right/1px var(--b) no-repeat,linear-gradient(var(--c),var(--c)) bottom left/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) bottom left/1px var(--b) no-repeat,linear-gradient(var(--c),var(--c)) bottom right/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) bottom right/1px var(--b) no-repeat}
+.grid .panel{transition:transform .28s var(--ease),border-color .28s}
+.grid .panel:hover{transform:translateY(-4px);border-color:var(--gold-lo)}
 .panel .no{font:600 13px/1 var(--mono);letter-spacing:.06em;color:var(--gold-lo);font-variant-numeric:tabular-nums}
 .panel h3{font:600 1.25rem/1.25 var(--sans);margin:14px 0 8px}
 .panel p{margin:0;color:var(--mist)}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px}
 ul{margin:0;padding:0;list-style:none}
-li{position:relative;padding:14px 0 14px 30px;border-top:1px solid var(--rule);color:var(--mist)}
+li{position:relative;padding-block:14px;padding-inline-start:30px;border-top:1px solid var(--rule);color:var(--mist)}
 li:last-child{border-bottom:1px solid var(--rule)}
-li::before{position:absolute;left:2px;top:14px;font:600 13px/1.85 var(--mono)}
+li::before{position:absolute;inset-inline-start:2px;top:14px;font:600 13px/1.85 var(--mono)}
 .nots li::before{content:"✕";color:var(--ember)}
 .data li::before{content:"—";color:var(--gold)}
 .note{margin:20px 0 0;padding:14px 18px;border:1px dashed var(--gold-lo);border-radius:12px;background:var(--bezel);color:var(--foam);font-size:.9375rem}
 footer{margin-top:16px;background:var(--hull);border-top:1px solid var(--rule)}
-footer div{max-width:68rem;margin:0 auto;padding:32px 16px 40px;color:var(--mist-dim);font-size:.875rem}
+footer div{max-width:72rem;margin:0 auto;padding:32px 16px 40px;color:var(--mist-dim);font-size:.875rem}
 footer p{margin:0 0 6px}
 a{color:var(--gold-hi)}
+:lang(fa){letter-spacing:0!important;font-style:normal!important}
+:lang(fa) h1,:lang(fa) h2,:lang(fa) .bar b,:lang(fa) .italic{font-family:var(--sans);font-weight:700}
+:lang(fa) h1{line-height:1.25}
+:lang(fa) .kicker,:lang(fa) .tick span,:lang(fa) .live dt,:lang(fa) .live>div:first-child,:lang(fa) .chat .head,:lang(fa) .livenote,:lang(fa) .italic{font-family:var(--sans)}
+:lang(fa) .kicker,:lang(fa) .tick span,:lang(fa) .live dt{font-size:13px}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes breathe{from{opacity:.55}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes seek{0%,100%{transform:rotate(-7deg)}22%{transform:rotate(9deg)}45%{transform:rotate(-3deg)}68%{transform:rotate(5deg)}85%{transform:rotate(-1deg)}}
+@keyframes comet{from{transform:translateX(-140px)}to{transform:translateX(min(100vw,72rem))}}
+@keyframes cometr{from{transform:translateX(140px)}to{transform:translateX(max(-100vw,-72rem))}}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes ping{from{opacity:.9;transform:scale(.4)}to{opacity:0;transform:scale(1.5)}}
+@keyframes sweep{from{transform:translateX(-120%)}to{transform:translateX(460%)}}
+@keyframes marquee{to{transform:translateX(-50%)}}
+@keyframes m1{0%,3%{opacity:0;transform:translateY(8px)}7%,93%{opacity:1;transform:none}98%,100%{opacity:0}}
+@keyframes m2{0%,18%{opacity:0;transform:translateY(8px)}22%,93%{opacity:1;transform:none}98%,100%{opacity:0}}
+@keyframes m3{0%,36%{opacity:0;transform:translateY(8px)}40%,93%{opacity:1;transform:none}98%,100%{opacity:0}}
+@keyframes m4{0%,50%{opacity:0;transform:translateY(8px)}54%,93%{opacity:1;transform:none}98%,100%{opacity:0}}
+@supports (animation-timeline:view()){
+.reveal{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+}
 @media (min-width:40rem){main,footer div{padding-left:24px;padding-right:24px}}
-@media (min-width:64rem){main,footer div{padding-left:32px;padding-right:32px}.hero{padding:112px 0 96px}section{padding:72px 0}}
-@media (max-width:44rem){.grid,.cols{grid-template-columns:1fr}.cols{gap:40px}.bar .kicker{display:none}.hero{padding:48px 0}}
+@media (min-width:64rem){main,footer div{padding-left:32px;padding-right:32px}.hero{padding:104px 0 72px}section{padding:80px 0}}
+@media (max-width:60rem){.hero{grid-template-columns:1fr;gap:40px;padding:48px 0 40px}.chat{max-width:30rem}}
+@media (max-width:44rem){.grid,.cols{grid-template-columns:1fr}.cols{gap:40px}.live{grid-template-columns:repeat(2,minmax(0,1fr))}.live>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--rule-soft)}.live>div:nth-child(2),.live>div:nth-child(4){border-inline-start:0}.live>div:nth-child(n+4){border-top:1px solid var(--rule-soft)}.langs a{padding:9px 7px}.bar b{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 
-export function landingPage(cfg) {
-  const t = TEXT[cfg.lang] || TEXT.tr;
+const BUY = { amount: 50, price: 80000, date: '2026-12-03', free: '2027-12-04' };
+
+// Açılış: fiyat hiç ölçülmediyse canlı şerit gösterilmez (uydurma rakam yazılmaz).
+function liveStrip(t, f, cfg, market, lang) {
+  if (!market || !Number.isFinite(market.price)) return '';
+  const when = Number.isFinite(market.at)
+    ? new Intl.DateTimeFormat(lang === 'fa' ? 'fa-IR-u-nu-latn-ca-gregory' : lang, { timeZone: cfg.timezone, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(market.at))
+    : '';
+  const cell = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+  const dir = (v) => (!Number.isFinite(v) || v === 0 ? '' : ` <small aria-hidden="true">${v > 0 ? '▲' : '▼'}</small>`);
+  const symbol = cfg.coin === 'bitcoin' ? 'BTC' : esc(cfg.coin.toUpperCase());
+  return `<dl class="live reveal" aria-label="${t.live}">
+<div><span class="dot" aria-hidden="true"></span>${t.live}</div>
+${cell(`${symbol} / ${esc(cfg.currency.toUpperCase())}`, esc(f.money(market.price)))}
+${cell(t.d24, esc(f.pct(market.change24h)) + dir(market.change24h))}
+${cell(t.d7, esc(f.pct(market.change7d)) + dir(market.change7d))}
+${cell(t.ath, esc(f.pct(market.fromAth)))}
+</dl>${when ? `<p class="livenote"><span dir="auto">${t.liveAt}:</span> <span dir="ltr">${esc(when)} (${esc(cfg.timezone)})</span></p>` : ''}`;
+}
+
+// lang: sayfanın dili; market: son ölçülen fiyat ({ price, change24h, change7d, fromAth, at }) ya da null.
+export function landingPage(cfg, { lang = cfg.lang, market = null } = {}) {
+  const L = LANGS.includes(lang) ? lang : 'tr';
+  const t = TEXT[L];
+  const bot = strings(L);
+  const f = formatters({ ...cfg, lang: L });
   const shared = cfg.publicMode && cfg.botUsername;
   const href = shared ? `https://t.me/${cfg.botUsername}` : REPO;
   const no = (i) => String(i + 1).padStart(2, '0');
+  const plain = (s) => s.replace(/^[^\p{L}<]+/u, '');
+  const saved = bot.buySaved({ date: BUY.date, amount: f.money(BUY.amount), qty: f.qty(BUY.amount / BUY.price), free: BUY.free });
+  const ticker = t.ticker.map((x) => `<span>${x}</span>`).join('');
   return `<!doctype html>
-<html lang="${cfg.lang === 'en' ? 'en' : 'tr'}">
+<html lang="${L}" dir="${L === 'fa' ? 'rtl' : 'ltr'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#040405">
 <title>${t.title}</title>
 <meta name="description" content="${attr(t.tagline)}">
+${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="/${l}">`).join('')}
 <style>${CSS}</style>
 </head>
 <body>
 <main>
-<div class="bar">${MARK}<b>${t.title}</b><p class="kicker">${t.kicker}</p></div>
+<div class="bar">${MARK}<b>${t.title}</b>
+<nav class="langs" aria-label="Language">${LANGS.map((l) => `<a href="/${l}" lang="${l}" hreflang="${l}" title="${NAMES[l]}"${l === L ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav></div>
 
 <div class="hero">
+<div>
 <p class="kicker">${t.heroKicker}</p>
 <h1>${t.headline}</h1>
 <p class="italic">${t.subline}</p>
 <p class="lead">${t.lead}</p>
-<a class="cta" href="${attr(href)}" rel="noopener">${shared ? t.open : t.own} <span aria-hidden="true">→</span></a>
+<a class="cta" href="${attr(href)}" rel="noopener">${shared ? t.open : t.own} <span class="arr" aria-hidden="true">→</span></a>
 <p class="hint">${shared ? t.openHint : t.ownHint}</p>
 </div>
+<div class="panel chat" aria-label="${t.sample}">
+<div class="head"><span class="dot" aria-hidden="true"></span>${t.sample}</div>
+<div class="b">${plain(bot.alertDown(bot.window.day, f.abs(-8.2)))}</div>
+<div class="b">${plain(bot.planSoon)}</div>
+<div class="b u">${t.buyCmd}</div>
+<div class="b">${saved}</div>
+</div>
+</div>
+
+${liveStrip(t, f, cfg, market, L)}
+
+<div class="tick" aria-hidden="true"><div>${ticker}${ticker}${ticker}${ticker}</div></div>
 
 <section>
 <p class="kicker">01 · ${t.doesTitle}</p>
 <h2>${t.doesHead}</h2>
-<div class="grid">${t.does.map(([k, v], i) => `<div class="panel"><span class="no">${no(i)}</span><h3>${k}</h3><p>${v}</p></div>`).join('')}</div>
+<div class="grid">${t.does.map(([k, v], i) => `<div class="panel reveal"><span class="no">${no(i)}</span><h3>${k}</h3><p>${v}</p></div>`).join('')}</div>
 </section>
 
 <section class="cols">
-<div>
+<div class="reveal">
 <p class="kicker">02 · ${t.notTitle}</p>
 <h2>${t.notHead}</h2>
 <ul class="nots">${t.nots.map((x) => `<li>${x}</li>`).join('')}</ul>
 </div>
-<div>
+<div class="reveal">
 <p class="kicker">03 · ${t.dataTitle}</p>
 <h2>${t.dataHead}</h2>
 <ul class="data">${t.data.map((x) => `<li>${x}</li>`).join('')}</ul>
@@ -192,4 +413,12 @@ ${cfg.operator ? `<p>${t.operator}: ${esc(cfg.operator)}</p>` : ''}
 </div></footer>
 </body>
 </html>`;
+}
+
+// Tarayıcının dil tercihinden sayfa dilini seçer; eşleşme yoksa kurulumun dili.
+export function preferredLang(header, fallback) {
+  const wanted = String(header || '').split(',')
+    .map((part) => { const [tag, q] = part.trim().split(';q='); return { base: tag.toLowerCase().split('-')[0], q: q === undefined ? 1 : Number(q) || 0 }; })
+    .sort((a, b) => b.q - a.q);
+  return wanted.find((w) => LANGS.includes(w.base))?.base || fallback;
 }

@@ -15,6 +15,7 @@ const tr = {
     '/haber — son haberler',
     '/plan 3 — düzenli alım günün ayın 3\'ü; iki gün önce ve o gün hatırlatırım',
     '/sor soru — bir şeyi sade dille açıklat (yapay zekâ anahtarı gerekir)',
+    '/dil tr — dil seç: tr, de, en, fa',
   ].join('\n'),
   claimed: '✅ Kurulum tamam. Bu bot artık yalnızca bu sohbete yanıt verir.',
   unknown: 'Bu komutu tanımıyorum. /yardim yazabilirsin.',
@@ -55,6 +56,8 @@ const tr = {
   full: 'Şu an yeni kullanıcı alamıyorum; kullanıcı sınırı doldu. Kod açık: kendi kopyanı kurabilirsin.',
   forgotten: 'Bütün kayıtların silindi ve bildirimler durduruldu. Yeniden başlamak için /start yaz.',
   askPublicOff: 'Soru yanıtlama bu ortak botta kapalı. Öbür komutlar için /yardim yaz.',
+  langSet: 'Dil: Türkçe.',
+  langUsage: 'Kullanım: <code>/dil tr</code> — seçenekler: tr, de, en, fa.',
 };
 
 const en = {
@@ -71,6 +74,7 @@ const en = {
     '/news — latest news',
     '/plan 3 — your regular purchase day is the 3rd; I remind you two days before and on the day',
     '/ask question — plain-language explanation (needs an AI key)',
+    '/lang en — choose a language: tr, de, en, fa',
   ].join('\n'),
   claimed: '✅ Setup complete. This bot now answers only this chat.',
   unknown: 'Unknown command. Try /help.',
@@ -111,21 +115,151 @@ const en = {
   full: 'I cannot take new users right now; the user limit is reached. The code is open: you can run your own copy.',
   forgotten: 'Everything stored about you was deleted and notifications stopped. Send /start to begin again.',
   askPublicOff: 'Question answering is turned off on this shared bot. Send /help for the other commands.',
+  langSet: 'Language: English.',
+  langUsage: 'Usage: <code>/lang en</code> — available: tr, de, en, fa.',
 };
 
-const ALL = { tr, en };
+const de = {
+  disclaimer: 'Nur zur Information; keine Anlage- oder Steuerberatung.',
+  help: [
+    '<b>Kripto Asistan</b> — beobachtet Kurs, Nachrichten und deinen Plan; gibt keine Kauf- oder Verkaufsempfehlungen.',
+    '',
+    '/status — Kurs und Übersicht deiner Ersparnisse',
+    '/kauf 50 — heutigen Kauf über 50 eintragen',
+    '/kauf 50 2026-12-01 — Kauf mit früherem Datum',
+    '/kauf 50 2026-12-01 85000 — Kurs selbst angeben',
+    '/kaeufe — deine Käufe und Haltefristen',
+    '/loeschen 2 — Kauf Nr. 2 löschen',
+    '/nachrichten — aktuelle Nachrichten',
+    '/plan 3 — dein Spartag ist der 3. des Monats; ich erinnere dich zwei Tage vorher und am Tag selbst',
+    '/frage … — etwas einfach erklären lassen (braucht einen KI-Schlüssel)',
+    '/sprache de — Sprache wählen: tr, de, en, fa',
+  ].join('\n'),
+  claimed: '✅ Einrichtung abgeschlossen. Dieser Bot antwortet ab jetzt nur noch in diesem Chat.',
+  unknown: 'Diesen Befehl kenne ich nicht. Schreib /hilfe.',
+  priceUnavailable: 'Die Kursdaten sind gerade nicht erreichbar; versuch es gleich noch einmal.',
+  alertUp: (w, pct) => `📈 <b>${w}: +${pct} %</b> gestiegen.`,
+  alertDown: (w, pct) => `📉 <b>${w}: −${pct} %</b> gefallen.`,
+  window: { day: 'Letzte 24 Stunden', week: 'Letzte 7 Tage' },
+  alertNote: 'Wenn du regelmäßig kaufst, musst du nichts tun: Bei fallendem Kurs bekommst du für dasselbe Geld mehr, bei steigendem weniger.',
+  status: (m) => `<b>${m.coin}</b>: ${m.price}\n24 Std.: ${m.d}   7 Tage: ${m.w}\nAbstand zum Allzeithoch: ${m.ath}`,
+  portfolio: (s) => `\n<b>Deine Ersparnisse</b> (${s.count} Käufe)\nEingezahlt: ${s.invested}\nBestand: ${s.qty}\nDurchschnittspreis: ${s.avg}\nWert heute: ${s.value} (${s.pnl})`,
+  noPurchases: 'Noch kein Kauf eingetragen. Beispiel: <code>/kauf 50</code>',
+  buyUsage: 'So geht es: <code>/kauf Betrag [JJJJ-MM-TT] [Kurs]</code>\nBeispiel: <code>/kauf 50 2026-12-01</code>',
+  buyFuture: 'Ein Kauf kann nicht in der Zukunft liegen.',
+  buyNoPrice: 'Den Kurs dieses Tages habe ich nicht gefunden. Gib ihn selbst an: <code>/kauf 50 2026-12-01 85000</code>',
+  buySaved: (b) => `Gespeichert: ${b.date} — ${b.amount} → ${b.qty}${b.free ? `\nDie Haltefrist endet am ${b.free}.` : ''}`,
+  buyRow: (b) => `${b.index}. ${b.date} — ${b.amount} → ${b.qty}${b.free ? ` · ${b.daysLeft > 0 ? `${b.free} (noch ${b.daysLeft} Tage)` : 'Frist abgelaufen ✓'}` : ''}`,
+  holdNote: 'Die Regeln zur Haltefrist können sich ändern; prüfe vor einem Verkauf den aktuellen Stand.',
+  deleteUsage: 'So geht es: <code>/loeschen Nummer</code> (die Nummern stehen in /kaeufe)',
+  deleted: 'Gelöscht.',
+  planToday: '🗓 Heute ist dein Spartag. Prüfe, ob genug Geld auf dem Konto ist; trag den Kauf danach mit <code>/kauf Betrag</code> ein.',
+  planSoon: '🗓 In zwei Tagen ist dein Spartag. Falls du vorher Geld überweisen musst, ist jetzt der richtige Zeitpunkt.',
+  holdDone: (b) => `✅ Die Haltefrist deines Kaufs vom ${b.date} (${b.qty}) ist heute abgelaufen.`,
+  holdSoon: (b) => `⏳ Die Haltefrist deines Kaufs vom ${b.date} (${b.qty}) endet in 7 Tagen, am ${b.free}.`,
+  yearStatement: '🧾 Neues Jahr: Lade die Transaktionsübersicht des Vorjahres (PDF/CSV) bei deiner Börse herunter und heb sie auf. Für die Steuererklärung können die Kaufdaten nötig sein.',
+  newsWatched: '🔔 <b>Nachrichten, die dich betreffen könnten</b>',
+  newsWeekly: '📰 <b>Nachrichten der Woche</b>',
+  newsNow: '📰 <b>Aktuelle Nachrichten</b>',
+  newsNone: 'Keine neuen Nachrichten.',
+  newsNote: 'Die meisten Schlagzeilen sind nach einer Woche vergessen; handle nicht nach Überschriften.',
+  aiOff: 'Dafür muss ein KI-Schlüssel (ANTHROPIC_API_KEY) hinterlegt sein. Kursmeldungen, Erinnerungen und Schlagzeilen funktionieren auch ohne.',
+  aiFailed: 'Ich kann gerade keine Antwort erzeugen; versuch es gleich noch einmal.',
+  askUsage: 'So geht es: <code>/frage Was ist die Haltefrist?</code>',
+  planUsage: 'So geht es: <code>/plan 3</code> (Tag 1–28 des Monats) oder <code>/plan aus</code>',
+  planSet: (day) => `Dein Spartag: der ${day}. jedes Monats. Ich erinnere dich zwei Tage vorher und am Tag selbst.`,
+  planOff: 'Die Erinnerung an den Spartag ist aus. Einschalten: <code>/plan 3</code>',
+  forgetHelp: '/vergessen — löscht alles, was über dich gespeichert ist',
+  welcome: 'Willkommen. Ab jetzt melde ich auch dir starke Kursbewegungen und wichtige Nachrichten.\nIch speichere nur die Nummer dieses Chats und die Käufe, die du einträgst; /vergessen löscht alles.',
+  full: 'Ich kann gerade keine neuen Nutzer aufnehmen; die Obergrenze ist erreicht. Der Code ist offen: Du kannst deine eigene Kopie betreiben.',
+  forgotten: 'Alles über dich Gespeicherte wurde gelöscht, die Meldungen sind gestoppt. Mit /start geht es wieder los.',
+  askPublicOff: 'Fragen beantworte ich in diesem gemeinsamen Bot nicht. Die anderen Befehle zeigt /hilfe.',
+  langSet: 'Sprache: Deutsch.',
+  langUsage: 'So geht es: <code>/sprache de</code> — möglich sind tr, de, en, fa.',
+};
+
+const fa = {
+  disclaimer: 'این اطلاعات فقط برای آگاهی است؛ توصیهٔ سرمایه‌گذاری یا مالیاتی نیست.',
+  help: [
+    '<b>Kripto Asistan</b> — قیمت، خبرها و برنامهٔ شما را زیر نظر دارد؛ توصیهٔ خرید یا فروش نمی‌کند.',
+    '',
+    '/status — قیمت و خلاصهٔ پس‌انداز شما',
+    '/buy 50 — ثبت خرید امروز به مبلغ ۵۰',
+    '/buy 50 2026-12-01 — ثبت خرید با تاریخ گذشته',
+    '/buy 50 2026-12-01 85000 — قیمت را خودتان بنویسید',
+    '/buys — خریدها و مدت نگهداری',
+    '/delete 2 — حذف خرید شمارهٔ ۲',
+    '/news — تازه‌ترین خبرها',
+    '/plan 3 — روز خرید منظم شما سوم هر ماه است؛ دو روز پیش و همان روز یادآوری می‌کنم',
+    '/ask … — توضیح ساده (به کلید هوش مصنوعی نیاز دارد)',
+    '/lang fa — انتخاب زبان: tr، de، en، fa',
+  ].join('\n'),
+  claimed: '✅ راه‌اندازی تمام شد. این ربات از این پس فقط به همین گفت‌وگو پاسخ می‌دهد.',
+  unknown: 'این دستور را نمی‌شناسم. /help را بنویسید.',
+  priceUnavailable: 'دادهٔ قیمت اکنون در دسترس نیست؛ کمی بعد دوباره امتحان کنید.',
+  alertUp: (w, pct) => `📈 <b>${w}: ${pct}٪ افزایش</b>.`,
+  alertDown: (w, pct) => `📉 <b>${w}: ${pct}٪ کاهش</b>.`,
+  window: { day: '۲۴ ساعت گذشته', week: '۷ روز گذشته' },
+  alertNote: 'اگر برنامهٔ شما خرید منظم است، لازم نیست کاری بکنید: با همان پول هنگام افت قیمت بیشتر و هنگام رشد کمتر می‌خرید.',
+  status: (m) => `<b>${m.coin}</b>: ${m.price}\n۲۴ ساعت: ${m.d}   ۷ روز: ${m.w}\nفاصله از بالاترین قیمت: ${m.ath}`,
+  portfolio: (s) => `\n<b>پس‌انداز شما</b> (${s.count} خرید)\nپرداخت‌شده: ${s.invested}\nموجودی: ${s.qty}\nمیانگین قیمت خرید: ${s.avg}\nارزش امروز: ${s.value} (${s.pnl})`,
+  noPurchases: 'هنوز خریدی ثبت نشده است. نمونه: <code>/buy 50</code>',
+  buyUsage: 'روش استفاده: <code>/buy مبلغ [YYYY-MM-DD] [قیمت]</code>\nنمونه: <code>/buy 50 2026-12-01</code>',
+  buyFuture: 'خرید با تاریخ آینده ثبت نمی‌شود.',
+  buyNoPrice: 'قیمت آن روز را پیدا نکردم. قیمت را خودتان بنویسید: <code>/buy 50 2026-12-01 85000</code>',
+  buySaved: (b) => `ثبت شد: ${b.date} — ${b.amount} ← ${b.qty}${b.free ? `\nمدت نگهداری در تاریخ ${b.free} کامل می‌شود.` : ''}`,
+  buyRow: (b) => `${b.index}. ${b.date} — ${b.amount} ← ${b.qty}${b.free ? ` · ${b.daysLeft > 0 ? `${b.free} (${b.daysLeft} روز مانده)` : 'مدت کامل شد ✓'}` : ''}`,
+  holdNote: 'قانون مدت نگهداری ممکن است تغییر کند؛ پیش از فروش وضعیت روز را بررسی کنید.',
+  deleteUsage: 'روش استفاده: <code>/delete شماره</code> (شماره‌ها در /buys هستند)',
+  deleted: 'حذف شد.',
+  planToday: '🗓 امروز روز خرید منظم شماست. ببینید حساب به اندازهٔ کافی پول دارد؛ پس از انجام خرید آن را با <code>/buy مبلغ</code> ثبت کنید.',
+  planSoon: '🗓 دو روز دیگر روز خرید منظم شماست. اگر باید پیش از آن پول به حساب منتقل کنید، اکنون وقت آن است.',
+  holdDone: (b) => `✅ مدت نگهداری خرید ${b.date} (${b.qty}) امروز کامل شد.`,
+  holdSoon: (b) => `⏳ مدت نگهداری خرید ${b.date} (${b.qty}) هفت روز دیگر، در تاریخ ${b.free} کامل می‌شود.`,
+  yearStatement: '🧾 سال نو: صورت تراکنش‌های سال گذشته (PDF/CSV) را از صرافی خود دانلود و نگه دارید. برای اظهارنامهٔ مالیاتی ممکن است تاریخ خریدها لازم شود.',
+  newsWatched: '🔔 <b>خبرهایی که شاید به شما مربوط باشد</b>',
+  newsWeekly: '📰 <b>خبرهای هفته</b>',
+  newsNow: '📰 <b>تازه‌ترین خبرها</b>',
+  newsNone: 'خبر تازه‌ای نیست.',
+  newsNote: 'بیشتر خبرها پس از یک هفته فراموش می‌شوند؛ بر پایهٔ تیتر معامله نکنید.',
+  aiOff: 'برای این قابلیت باید کلید هوش مصنوعی (ANTHROPIC_API_KEY) تنظیم شود. هشدار قیمت، یادآوری‌ها و تیتر خبرها بدون آن هم کار می‌کنند.',
+  aiFailed: 'اکنون نمی‌توانم پاسخی بدهم؛ کمی بعد دوباره امتحان کنید.',
+  askUsage: 'روش استفاده: <code>/ask مدت نگهداری یعنی چه؟</code>',
+  planUsage: 'روش استفاده: <code>/plan 3</code> (روز ۱ تا ۲۸ ماه) یا <code>/plan off</code>',
+  planSet: (day) => `روز خرید منظم شما: روز ${day} هر ماه. دو روز پیش و همان روز یادآوری می‌کنم.`,
+  planOff: 'یادآوری خرید منظم خاموش است. برای روشن‌کردن: <code>/plan 3</code>',
+  forgetHelp: '/forget — همهٔ اطلاعات ذخیره‌شدهٔ شما را پاک می‌کند',
+  welcome: 'خوش آمدید. از این پس حرکت‌های شدید قیمت و خبرهای مهم را به شما هم خبر می‌دهم.\nتنها چیزی که نگه می‌دارم شمارهٔ این گفت‌وگو و خریدهایی است که خودتان می‌نویسید؛ /forget همه را پاک می‌کند.',
+  full: 'اکنون نمی‌توانم کاربر تازه بپذیرم؛ ظرفیت پر شده است. کد باز است: می‌توانید نسخهٔ خودتان را راه‌اندازی کنید.',
+  forgotten: 'همهٔ اطلاعات شما پاک شد و اعلان‌ها متوقف شدند. برای شروع دوباره /start را بنویسید.',
+  askPublicOff: 'پاسخ به پرسش در این ربات همگانی خاموش است. برای دستورهای دیگر /help را بنویسید.',
+  langSet: 'زبان: فارسی.',
+  langUsage: 'روش استفاده: <code>/lang fa</code> — زبان‌ها: tr، de، en، fa.',
+};
+
+const ALL = { tr, en, de, fa };
+export const LANGS = Object.keys(ALL);
 export const strings = (lang) => ALL[lang] || tr;
+
+// Telegram'ın bildirdiği dil kodundan (ör. "de-AT") desteklenen dili bulur.
+export function pickLang(code) {
+  const base = String(code || '').toLowerCase().split(/[-_]/)[0];
+  return LANGS.includes(base) ? base : null;
+}
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export function formatters(cfg) {
-  const locale = cfg.lang === 'en' ? 'en-GB' : 'tr-TR';
+  // Farsçada da Latin rakamlar: tarihler ve komutlar Latin rakamla yazıldığı için tutarlı kalır.
+  const locale = { tr: 'tr-TR', en: 'en-GB', de: 'de-DE', fa: 'fa-IR-u-nu-latn' }[cfg.lang] || 'tr-TR';
   const money = (v) => (Number.isFinite(v)
     ? new Intl.NumberFormat(locale, { style: 'currency', currency: cfg.currency.toUpperCase(), maximumFractionDigits: v >= 100 ? 0 : 2 }).format(v)
     : '—');
   const one = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const abs = (v) => one.format(Math.abs(v));
-  const pct = (v) => (Number.isFinite(v) ? `${v > 0 ? '+' : v < 0 ? '−' : ''}%${abs(v)}` : '—');
+  // Yüzde işareti Türkçede başta (%8,2), öbür dillerde sonda (8.2%).
+  const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '');
+  const pct = (v) => (!Number.isFinite(v) ? '—' : cfg.lang === 'tr' ? `${sign(v)}%${abs(v)}` : `${sign(v)}${abs(v)}${cfg.lang === 'de' ? ' %' : '%'}`);
   const symbol = cfg.coin === 'bitcoin' ? 'BTC' : cfg.coin === 'ethereum' ? 'ETH' : cfg.coin;
   const qty = (v) => `${new Intl.NumberFormat(locale, { minimumFractionDigits: v >= 1 ? 4 : 6, maximumFractionDigits: v >= 1 ? 4 : 6 }).format(v)} ${symbol}`;
   return { money, pct, abs, qty };

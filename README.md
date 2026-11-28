@@ -21,7 +21,7 @@ numaran ve senin yazdığın alımlardır; `/unut` hepsini siler.
 | **Maliyet** | Ücretsiz Cloudflare planı yeter; yapay zekâ özeti isteğe bağlı ve ücretlidir |
 | **Hemen dene** | [@fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot) (ortak kip, en çok 40 kullanıcı) |
 | **Kendi kopyan** | Bilgisayarsız, telefonun tarayıcısından altı adım |
-| **Diller** | Türkçe ve İngilizce |
+| **Diller** | Türkçe, Almanca, İngilizce ve Farsça (bot ve site) |
 | **Lisans** | MIT |
 
 ## Örnek mesajlar
@@ -67,9 +67,15 @@ düştüğünde ya da planında bir tarih geldiğinde yazar.
 | `/haber` | Son haberler |
 | `/sor …` | Sade dille açıklama (yapay zekâ anahtarı gerekir; ortak kipte kapalı) |
 | `/unut` | Bütün kayıtlarını siler ve bildirimleri durdurur (yalnızca ortak kipte) |
+| `/dil de` | Dili değiştirir: `tr`, `de`, `en`, `fa` |
 | `/yardim` | Komut listesi |
 
-İngilizce karşılıkları da çalışır: `/status`, `/buy`, `/buys`, `/delete`, `/plan`, `/news`, `/ask`, `/forget`, `/help`.
+İngilizce karşılıkları da çalışır: `/status`, `/buy`, `/buys`, `/delete`, `/plan`, `/news`, `/ask`, `/forget`, `/lang`,
+`/help`. Almancaları: `/kauf`, `/kaeufe`, `/loeschen`, `/nachrichten`, `/frage`, `/vergessen`, `/sprache`, `/hilfe`.
+
+**Dil:** Ortak kipte bot, ilk mesajda Telegram'ın bildirdiği dili kullanır (Türkçe, Almanca, İngilizce, Farsça); başka
+bir dilse kurulumun dilinde yazar. `/dil` ile seçilen dil her zaman önce gelir. Uyarılar ve hatırlatmalar herkese kendi
+dilinde gider. Tek kullanıcılı kipte `LANGUAGE` ayarı geçerlidir.
 Komut olmayan düz bir mesaj `/sor` gibi işlenir.
 
 ## Kurulum
@@ -120,8 +126,14 @@ tanıtım sayfası gösterir. İkisi de Cloudflare panosundan düz değişken ol
 
 ## Tanıtım sayfası
 
-Worker'ın ana adresi (`https://…workers.dev/`) aracı anlatan tek sayfalık bir tanıtım gösterir: betik, izleme kodu ya da
-dış kaynak içermez. Ortak kipte düğme botu, tek kullanıcılı kipte bu depoyu açar.
+Worker'ın ana adresi (`https://…workers.dev/`) aracı anlatan tek sayfalık bir tanıtım gösterir. Ortak kipte düğme botu,
+tek kullanıcılı kipte bu depoyu açar.
+
+- **Dört dil:** `/` tarayıcının diline göre açılır; `/tr`, `/de`, `/en`, `/fa` doğrudan o dilde. Farsça sağdan sola dizilir.
+- **Canlı fiyat şeridi:** Botun saatte bir ölçtüğü fiyatı, 24 saatlik ve 7 günlük değişimi gösterir. Sayfa dışarıya istek
+  yapmaz; rakamlar botun son ölçümünden okunur ve ölçüm saati altında yazar. Henüz ölçüm yoksa şerit görünmez.
+- **Hareket:** Pusula işareti, örnek sohbet, kayan şerit ve kaydırdıkça beliren bölümler yalnızca CSS ile canlanır. Sayfada
+  betik, izleme kodu ya da dış kaynak yoktur; «hareketi azalt» tercihi bütün hareketi durdurur.
 
 ![Tanıtım sayfası: siyah zemin, altın başlık, «Telegram'da aç» düğmesi, dört özellik kartı, «ne yapmaz» ve «hangi veriyi saklar» listeleri](docs/tanitim.png)
 
@@ -132,7 +144,7 @@ değişir. Dosyayı değiştirdiysen yeniden yayına al; panodan eklenen değiş
 
 | Ayar | Varsayılan | Anlamı |
 | --- | --- | --- |
-| `LANGUAGE` | `tr` | `tr` ya da `en` |
+| `LANGUAGE` | `tr` | Kurulumun dili: `tr`, `de`, `en` ya da `fa` |
 | `TIMEZONE` | `Europe/Berlin` | Hatırlatmaların saat dilimi |
 | `COIN` / `CURRENCY` | `bitcoin` / `eur` | CoinGecko coin kimliği ve para birimi |
 | `DAY_THRESHOLD` | `7` | 24 saatte ±% kaç oynarsa uyarsın |
@@ -198,7 +210,7 @@ npm run dev                   # yerelde; zamanlanmış işi denemek için: curl 
 README görselleri `docs/kaynak/` altındaki HTML dosyalarının ekran görüntüleridir; örnek mesajlar botun kendi
 metinlerinden üretilir.
 
-Yeni dil eklemek için `src/i18n.js` içine bir blok eklemek yeter. Katkılarda tek kural: araç al-sat yönlendirmesi yapmaz.
+Yeni dil eklemek için `src/i18n.js` (bot) ve `src/site.js` (tanıtım sayfası) içine birer blok eklemek yeter. Katkılarda tek kural: araç al-sat yönlendirmesi yapmaz.
 
 ---
 
@@ -232,7 +244,9 @@ By default each deployment serves one person: your own Cloudflare account and yo
    `"ok":true`.
 6. Send `/start` to your bot. The first chat to do so becomes the owner; the bot answers nobody else.
 
-Set `LANGUAGE = "en"` in `wrangler.toml` for English messages. `GET /health` shows the setup state without exposing any
+The bot and the landing page speak Turkish, German, English and Persian. In shared mode the bot follows each user's
+Telegram language and `/lang de` switches it; in single-user mode set `LANGUAGE` in `wrangler.toml`. The page is served
+at `/tr`, `/de`, `/en` and `/fa`. `GET /health` shows the setup state without exposing any
 secret.
 
 **Shared mode (optional):** with `PUBLIC_MODE = "true"` and `BOT_USERNAME` set, the bot serves everyone who sends

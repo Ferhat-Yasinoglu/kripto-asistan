@@ -48,6 +48,10 @@ const ALIASES = {
   sor: 'ask', ask: 'ask',
   plan: 'plan', sparplan: 'plan', gun: 'plan',
   unut: 'forget', forget: 'forget',
+  dil: 'lang', lang: 'lang', language: 'lang', sprache: 'lang', zaban: 'lang',
+  // Almanca
+  hilfe: 'help', kauf: 'buy', kaeufe: 'buys', kaufe: 'buys', loeschen: 'delete', loschen: 'delete',
+  nachrichten: 'news', frage: 'ask', vergessen: 'forget',
 };
 
 export function parseCommand(text) {
@@ -56,7 +60,7 @@ export function parseCommand(text) {
   if (!raw.startsWith('/')) return { name: 'ask', args: [], rest: raw };
   const [head, ...args] = raw.split(/\s+/);
   const word = head.slice(1).split('@')[0].toLowerCase()
-    .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c');
+    .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/ä/g, 'a').replace(/ß/g, 'ss');
   return { name: ALIASES[word] || 'unknown', args, rest: raw.slice(head.length).trim(), isStart: word === 'start' };
 }
 

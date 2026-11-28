@@ -127,6 +127,11 @@ test('telegram: komut ayrıştırma', () => {
   assert.equal(parseCommand('/ALIM@BenimBotum 50').name, 'buy');
   assert.equal(parseCommand('/alım 50').name, 'buy');
   assert.equal(parseCommand('/yardım').name, 'help');
+  assert.equal(parseCommand('/käufe').name, 'buys');
+  assert.equal(parseCommand('/kauf 50').name, 'buy');
+  assert.equal(parseCommand('/löschen 2').name, 'delete');
+  assert.equal(parseCommand('/Sprache de').name, 'lang');
+  assert.equal(parseCommand('/dil fa').name, 'lang');
   assert.equal(parseCommand('/start').isStart, true);
   assert.equal(parseCommand('/bilinmeyen').name, 'unknown');
   assert.deepEqual(parseCommand('Haltefrist ne demek?'), { name: 'ask', args: [], rest: 'Haltefrist ne demek?' });
@@ -153,14 +158,30 @@ test('fiyat: API yanıtı ayrıştırma', () => {
   assert.deepEqual(parseMarket([{ current_price: 1, price_change_percentage_24h: 2 }]), { price: 1, change24h: 2, change7d: null, ath: null, fromAth: null });
 });
 
-test('i18n: iki dilde aynı anahtarlar', () => {
-  assert.deepEqual(Object.keys(strings('en')).sort(), Object.keys(strings('tr')).sort());
+test('i18n: dört dilde aynı anahtarlar, dil seçimi ve sayı biçimleri', async () => {
+  const { LANGS, pickLang, formatters } = await import('../src/i18n.js');
+  assert.deepEqual(LANGS, ['tr', 'en', 'de', 'fa']);
+  const keys = Object.keys(strings('tr')).sort();
+  for (const lang of LANGS) {
+    assert.deepEqual(Object.keys(strings(lang)).sort(), keys, lang);
+    for (const k of keys) assert.equal(typeof strings(lang)[k], typeof strings('tr')[k], `${lang}.${k}`);
+  }
+  assert.equal(pickLang('de-AT'), 'de');
+  assert.equal(pickLang('FA'), 'fa');
+  assert.equal(pickLang('fr'), null);
+  assert.equal(pickLang(undefined), null);
+  const f = (lang) => formatters({ lang, currency: 'eur', coin: 'bitcoin' });
+  assert.equal(f('tr').pct(-8.2), '−%8,2');
+  assert.equal(f('de').pct(-8.2), '−8,2 %');
+  assert.equal(f('en').pct(8.2), '+8.2%');
+  assert.equal(f('fa').pct(-8.2), '−8.2%', 'Farsçada Latin rakam');
+  assert.match(f('fa').qty(0.000625), /^0\.000625 BTC$/);
 });
 
 test('metinler: al-sat yönlendirmesi içermez', () => {
-  for (const lang of ['tr', 'en']) {
+  for (const lang of ['tr', 'en', 'de', 'fa']) {
     const text = JSON.stringify(strings(lang), (k, v) => (typeof v === 'function' ? v({}, {}) : v)).toLowerCase();
-    for (const phrase of ['şimdi al', 'hemen al', 'hemen sat', 'buy now', 'sell now', 'garanti', 'guaranteed']) {
+    for (const phrase of ['şimdi al', 'hemen al', 'hemen sat', 'buy now', 'sell now', 'jetzt kaufen', 'jetzt verkaufen', 'garantiert', 'الان بخرید', 'الان بفروشید', 'تضمین', 'garanti', 'guaranteed']) {
       assert.ok(!text.includes(phrase), `${lang}: "${phrase}"`);
     }
   }

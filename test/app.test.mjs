@@ -315,3 +315,68 @@ test('site: tanıtım sayfası betiksizdir, düğme kipe göre değişir', async
   const bad = await (await worker.fetch(new Request('https://w.example/'), PUB({ BOT_USERNAME: 'x"onload=1' }), ctx)).text();
   assert.ok(!bad.includes('onload=1'), 'geçersiz bot adı sayfaya yazılmaz');
 });
+
+test('dil: ortak kipte Telegram dili algılanır, /dil değiştirir, uyarılar kişinin dilinde gider', async () => {
+  const env = PUB();
+  const net = fakeNet();
+  const deps = { fetch: net.fetcher, now: NOW };
+  const from = (text, chat, code) => ({ chat: { id: chat, type: 'private' }, from: { language_code: code }, text });
+
+  assert.match(await handleMessage(env, from('/start', 7, 'de-AT'), deps), /Willkommen[\s\S]*\/kauf 50/);
+  assert.equal(env.STATE.dump('settings:7').lang, 'de');
+  assert.match(await handleMessage(env, from('/start', 8, 'fr'), deps), /Hoş geldin/, 'desteklenmeyen dilde kurulumun dili');
+  assert.equal(env.STATE.dump('settings:8'), null);
+  assert.match(await handleMessage(env, from('/hilfe', 7, 'en'), deps), /Kauf- oder Verkaufsempfehlungen/, 'seçilen dil Telegram dilinden önce gelir');
+
+  assert.match(await handleMessage(env, from('/dil', 8, 'fr'), deps), /Kullanım/);
+  assert.match(await handleMessage(env, from('/dil xx', 8, 'fr'), deps), /Kullanım/);
+  assert.match(await handleMessage(env, from('/dil fa', 8, 'fr'), deps), /زبان: فارسی/);
+  assert.equal(env.STATE.dump('settings:8').lang, 'fa');
+  assert.match(await handleMessage(env, from('/plan 3', 8, 'fr'), deps), /روز 3 هر ماه/);
+  assert.deepEqual(env.STATE.dump('settings:8'), { lang: 'fa', savingsPlanDay: 3 }, 'dil ve plan günü birbirini silmez');
+  assert.match(await handleMessage(env, from('/plan aus', 7, 'de'), deps), /Spartag ist aus/);
+
+  const drop = fakeNet({ market: MARKET({ price_change_percentage_24h_in_currency: -9.4 }) });
+  await runScheduled(env, { fetch: drop.fetcher, now: NOW });
+  const byChat = Object.fromEntries(drop.sent.map((m) => [m.chat_id, m.text]));
+  assert.match(byChat['7'], /Letzte 24 Stunden: −9,4 %<\/b> gefallen/);
+  assert.match(byChat['8'], /۲۴ ساعت گذشته: 9\.4٪ کاهش/);
+  assert.equal(env.STATE.dump('market').price, 80000, 'son ölçüm tanıtım sayfası için saklanır');
+});
+
+test('dil: tek kullanıcılı kipte kurulumun dili geçerlidir, /dil ile değişir', async () => {
+  const env = ENV({ LANGUAGE: 'de' });
+  const net = fakeNet();
+  const deps = { fetch: net.fetcher, now: NOW };
+  const from = (text, code) => ({ chat: { id: 42 }, from: { language_code: code }, text });
+  assert.match(await handleMessage(env, from('/hilfe', 'tr'), deps), /beobachtet Kurs/, 'Telegram dili kurulumun dilini ezmez');
+  assert.match(await handleMessage(env, from('/sprache en', 'tr'), deps), /Language: English/);
+  assert.match(await handleMessage(env, from('/status', 'tr'), deps), /From all-time high/);
+});
+
+test('site: dört dil, sağdan sola Farsça, canlı şerit yalnızca ölçüm varsa', async () => {
+  const ctx = { waitUntil: () => {} };
+  const get = async (path, env, headers = {}) => worker.fetch(new Request(`https://w.example${path}`, { headers }), env, ctx);
+  const empty = await (await get('/tr', PUB())).text();
+  assert.match(empty, /<html lang="tr" dir="ltr">/);
+  assert.ok(!empty.includes('class="live'), 'ölçüm yokken canlı şerit yok');
+  for (const l of ['tr', 'de', 'en', 'fa']) assert.ok(empty.includes(`href="/${l}"`), l);
+
+  const env = PUB({ STATE: fakeKV({ market: { price: 78412, change24h: -2.4, change7d: 3.1, fromAth: -27.3, at: NOW } }) });
+  const fa = await get('/fa', env);
+  assert.equal(fa.headers.get('content-language'), 'fa');
+  const faHtml = await fa.text();
+  assert.match(faHtml, /<html lang="fa" dir="rtl">/);
+  assert.match(faHtml, /نگهبانی آرام/);
+  assert.ok(faHtml.includes('class="live'));
+  assert.ok(!/<script/i.test(faHtml));
+
+  const de = await get('/', env, { 'accept-language': 'fr-FR,de;q=0.8,en;q=0.5' });
+  assert.equal(de.headers.get('vary'), 'Accept-Language');
+  const deHtml = await de.text();
+  assert.match(deHtml, /Ein ruhiger Wächter/);
+  assert.match(deHtml, /78\.412\s€/);
+  assert.match(deHtml, /−2,4 %/);
+  assert.match(await (await get('/', env, { 'accept-language': 'ja' })).text(), /Sakin bir nöbetçi/, 'eşleşme yoksa kurulumun dili');
+  assert.equal((await get('/xx', env)).status, 404);
+});

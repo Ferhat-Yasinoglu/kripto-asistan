@@ -28,7 +28,7 @@ function list(value, fallback) {
 export function readConfig(env) {
   const planDay = Number.parseInt(env.SAVINGS_PLAN_DAY, 10);
   return {
-    lang: env.LANGUAGE === 'en' ? 'en' : 'tr',
+    lang: ['tr', 'en', 'de', 'fa'].includes(env.LANGUAGE) ? env.LANGUAGE : 'tr',
     timezone: env.TIMEZONE || 'Europe/Berlin',
     coin: (env.COIN || 'bitcoin').toLowerCase(),
     currency: (env.CURRENCY || 'eur').toLowerCase(),

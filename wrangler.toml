@@ -15,7 +15,7 @@ crons = ["17 * * * *"]
 binding = "STATE"
 
 [vars]
-LANGUAGE = "tr"                 # tr | en
+LANGUAGE = "tr"                 # tr | de | en | fa
 TIMEZONE = "Europe/Berlin"
 COIN = "bitcoin"                # CoinGecko id
 CURRENCY = "eur"

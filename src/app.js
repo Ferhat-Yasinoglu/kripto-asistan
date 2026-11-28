@@ -7,7 +7,7 @@ import { fetchMarket, fetchPriceOn } from './price.js';
 import { priceAlerts } from './rules.js';
 import { addPurchase, removePurchase, summarize, withHolding, reminders } from './plan.js';
 import { fetchNews, selectNews } from './news.js';
-import { strings, formatters, esc } from './i18n.js';
+import { strings, formatters, esc, LANGS, pickLang } from './i18n.js';
 import { send, parseCommand, parseAmount } from './telegram.js';
 import * as ai from './ai.js';
 import { ownerChat, claimOwner } from './setup.js';
@@ -20,6 +20,9 @@ async function loadConfig(env, scope = null) {
   const settings = await state.loadSettings(env.STATE, scope);
   if (settings.savingsPlanDay === 0) cfg.savingsPlanDay = null;
   else if (Number.isInteger(settings.savingsPlanDay)) cfg.savingsPlanDay = settings.savingsPlanDay;
+  // Dil kişiye özeldir: /dil ile seçilen ya da ilk mesajda Telegram'ın bildirdiği dil.
+  cfg.langChosen = LANGS.includes(settings.lang);
+  if (cfg.langChosen) cfg.lang = settings.lang;
   return cfg;
 }
 
@@ -54,21 +57,31 @@ export async function runScheduled(env, deps = {}) {
     recipients = [owner];
   }
   const scopeOf = (id) => (cfg.publicMode ? id : null);
-  const t = strings(cfg.lang);
-  const f = formatters(cfg);
   const local = localParts(new Date(now), cfg.timezone);
   const sent = [];
   const tell = async (id, text) => { if (await send(env, id, text, fetcher).catch(() => false)) sent.push(text); };
-  const say = async (text) => { for (const id of recipients) await tell(id, text); };
+  // Herkese kendi dilinde yazılır. Kişinin ayarı yalnızca ona mesaj gidecekse okunur ve tur boyunca saklanır.
+  const views = new Map();
+  const viewOf = async (id) => {
+    if (!views.has(id)) {
+      const own = cfg.publicMode ? await loadConfig(env, id) : cfg;
+      views.set(id, { cfg: own, t: strings(own.lang), f: formatters(own) });
+    }
+    return views.get(id);
+  };
+  const say = async (build) => { for (const id of recipients) await tell(id, build(await viewOf(id))); };
 
   // 1) Fiyat uyarıları
   const market = await fetchMarket(env, cfg, fetcher).catch(() => null);
   if (market) {
+    await state.saveMarket(env.STATE, { ...market, at: now });
     const before = await state.loadCooldowns(env.STATE);
     const { alerts, cooldowns } = priceAlerts(market, cfg, before, now);
     if (alerts.length) {
-      const lines = alerts.map((a) => (a.direction === 'up' ? t.alertUp : t.alertDown)(t.window[a.window], f.abs(a.change)));
-      await say(`${lines.join('\n')}\n${cfg.coin}: ${f.money(market.price)}\n\n${t.alertNote}`);
+      await say(({ t, f }) => {
+        const lines = alerts.map((a) => (a.direction === 'up' ? t.alertUp : t.alertDown)(t.window[a.window], f.abs(a.change)));
+        return `${lines.join('\n')}\n${cfg.coin}: ${f.money(market.price)}\n\n${t.alertNote}`;
+      });
       await state.saveCooldowns(env.STATE, cooldowns);
     }
   }
@@ -81,7 +94,7 @@ export async function runScheduled(env, deps = {}) {
     let purchases = [];
     for (const id of recipients) {
       const own = await state.loadPurchases(env.STATE, scopeOf(id));
-      const ownCfg = cfg.publicMode ? await loadConfig(env, id) : cfg;
+      const { cfg: ownCfg, t, f } = await viewOf(id);
       if (!cfg.publicMode) purchases = own;
       const notes = reminders(own, ownCfg, local).map((r) => {
         const text = t[r.key];
@@ -101,12 +114,10 @@ export async function runScheduled(env, deps = {}) {
     const chosen = weekly ? picked.top : picked.watched;
     // İlk çalıştırmada birikmiş haberler gönderilmez; yalnızca «görüldü» diye işaretlenir.
     if (chosen.length && !firstRun) {
-      let text = `${weekly ? t.newsWeekly : t.newsWatched}\n${newsLines(chosen)}`;
-      if (cfg.hasAi) {
-        const summary = await ai.summarizeNews(env, cfg, chosen, contextLine(cfg, f, market, summarize(purchases, market?.price)));
-        if (summary) text += `\n\n${esc(summary)}`;
-      }
-      await say(`${text}\n\n<i>${t.newsNote} ${t.disclaimer}</i>`);
+      // Özet tek kez üretilir (kurulumun diliyle); başlıklar ve notlar herkese kendi dilinde gider.
+      let summary = null;
+      if (cfg.hasAi) summary = await ai.summarizeNews(env, cfg, chosen, contextLine(cfg, formatters(cfg), market, summarize(purchases, market?.price)));
+      await say(({ t }) => `${weekly ? t.newsWeekly : t.newsWatched}\n${newsLines(chosen)}${summary ? `\n\n${esc(summary)}` : ''}\n\n<i>${t.newsNote} ${t.disclaimer}</i>`);
     }
     await state.saveSeen(env.STATE, [...seen, ...picked.all.map((it) => it.id)]);
   }
@@ -125,7 +136,10 @@ export async function handleMessage(env, message, deps = {}) {
   if (publicMode && (!isPrivate || !/^\d{1,20}$/.test(chatId))) return null;
   const scope = publicMode ? chatId : null;
   const cfg = await loadConfig(env, scope);
-  const t = strings(cfg.lang);
+  // Ortak kipte dil seçilmemişse Telegram'ın bildirdiği dil kullanılır ve ilk yetkili mesajda saklanır.
+  const detected = publicMode && !cfg.langChosen ? pickLang(message.from?.language_code) : null;
+  if (detected) cfg.lang = detected;
+  let t = strings(cfg.lang);
   const f = formatters(cfg);
   const reply = (text) => send(env, chatId, text, fetcher).then(() => text);
 
@@ -139,6 +153,9 @@ export async function handleMessage(env, message, deps = {}) {
       if (users.length >= cfg.maxUsers) return reply(t.full);
       await state.saveUsers(env.STATE, [...users, chatId]);
       if (!cmd.isStart) await send(env, chatId, t.welcome, fetcher);
+    }
+    if (detected && cmd.name !== 'forget' && cmd.name !== 'lang') {
+      await state.saveSettings(env.STATE, { ...(await state.loadSettings(env.STATE, scope)), lang: detected }, scope);
     }
     if (cmd.isStart) return reply(`${t.welcome}\n\n${t.help}\n${t.forgetHelp}\n\n<i>${t.disclaimer}</i>`);
   } else {
@@ -213,7 +230,7 @@ export async function handleMessage(env, message, deps = {}) {
       const arg = (cmd.args[0] || '').toLowerCase();
       if (!arg) return reply(cfg.savingsPlanDay ? t.planSet(cfg.savingsPlanDay) : t.planOff);
       const settings = await state.loadSettings(env.STATE, scope);
-      if (['kapat', 'off', '0'].includes(arg)) {
+      if (['kapat', 'off', 'aus', '0'].includes(arg)) {
         await state.saveSettings(env.STATE, { ...settings, savingsPlanDay: 0 }, scope);
         return reply(t.planOff);
       }
@@ -221,6 +238,14 @@ export async function handleMessage(env, message, deps = {}) {
       if (day < 1 || day > 28) return reply(t.planUsage);
       await state.saveSettings(env.STATE, { ...settings, savingsPlanDay: day }, scope);
       return reply(t.planSet(day));
+    }
+
+    case 'lang': {
+      const want = pickLang(cmd.args[0]);
+      if (!want) return reply(t.langUsage);
+      await state.saveSettings(env.STATE, { ...(await state.loadSettings(env.STATE, scope)), lang: want }, scope);
+      t = strings(want);
+      return reply(`${t.langSet}\n\n${t.help}${publicMode ? `\n${t.forgetHelp}` : ''}`);
     }
 
     case 'forget': {
