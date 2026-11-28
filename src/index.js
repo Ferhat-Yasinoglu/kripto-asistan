@@ -1,12 +1,20 @@
 // Cloudflare Worker giriş noktası.
 //   scheduled → saatte bir fiyat, günde bir hatırlatma ve haber kontrolü
 //   POST /telegram → Telegram webhook'u (gizli başlıkla doğrulanır)
-//   GET /health → kurulum durumu (gizli değer içermez); ilk açılışta webhook'u Telegram'a kaydeder
+//   GET /health → kurulum durumu (gizli değer içermez)
+//   GET /setup → Telegram webhook'unu bu Worker'a bağlar; gizli değeri kendisi üretir ve KV'de saklar
 
 import { readConfig } from './config.js';
 import { runScheduled, handleMessage } from './app.js';
-import { safeEqual } from './telegram.js';
-import { webhookSecret, ensureWebhook, ownerChat } from './setup.js';
+import { safeEqual, setupWebhook } from './telegram.js';
+import { loadWebhook, saveWebhook } from './state.js';
+import { ownerChat } from './setup.js';
+
+// /setup ile üretilen gizli değer önceliklidir; yoksa elle girilmiş WEBHOOK_SECRET kullanılır.
+async function webhookSecret(env) {
+  const stored = env.STATE ? await loadWebhook(env.STATE) : null;
+  return stored?.secret || env.WEBHOOK_SECRET || '';
+}
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -24,14 +32,22 @@ export default {
     if (request.method === 'GET' && url.pathname === '/health') {
       const cfg = readConfig(env);
       const storage = Boolean(env.STATE);
-      const webhook = storage ? await ensureWebhook(env, url.origin).catch(() => false) : false;
       const owner = storage ? await ownerChat(env).catch(() => null) : null;
-      return json({ ok: true, storage, telegram: cfg.hasTelegram, webhook, owner: Boolean(owner), ai: cfg.hasAi });
+      return json({ ok: true, storage, telegram: cfg.hasTelegram, webhookSecret: Boolean(await webhookSecret(env)), owner: Boolean(owner), ai: cfg.hasAi });
+    }
+
+    if (request.method === 'GET' && url.pathname === '/setup') {
+      const store = env.STATE ? { load: () => loadWebhook(env.STATE), save: (v) => saveWebhook(env.STATE, v) } : null;
+      const { status, ...result } = await setupWebhook(env, url.origin, { store });
+      return json(result, status);
     }
 
     if (request.method === 'POST' && url.pathname === '/telegram') {
-      const given = request.headers.get('x-telegram-bot-api-secret-token');
-      if (!env.STATE || !given || !safeEqual(given, await webhookSecret(env))) return json({ error: 'forbidden' }, 403);
+      // Gizli değer tanımlı değilse webhook tümüyle kapalıdır.
+      const secret = await webhookSecret(env);
+      if (!secret || !safeEqual(request.headers.get('x-telegram-bot-api-secret-token'), secret)) {
+        return json({ error: 'forbidden' }, 403);
+      }
       if (Number(request.headers.get('content-length') || 0) > 64 * 1024) return json({ error: 'too_large' }, 413);
       let update;
       try { update = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }

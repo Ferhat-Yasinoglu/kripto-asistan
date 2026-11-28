@@ -29,15 +29,6 @@ export async function send(env, chatId, text, fetcher = fetch) {
   return ok;
 }
 
-export async function setWebhook(env, url, secret, fetcher = fetch) {
-  const res = await fetcher(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ url, secret_token: secret, allowed_updates: ['message'], drop_pending_updates: true }),
-  });
-  return res.ok;
-}
-
 // Sabit zamanlı karşılaştırma: webhook gizli değeri zamanlama farkından sızmasın.
 export function safeEqual(a, b) {
   const x = String(a ?? '');
@@ -71,3 +62,36 @@ export const parseAmount = (text) => {
   const n = Number.parseFloat(String(text || '').replace(',', '.'));
   return Number.isFinite(n) && n > 0 && n < 1e9 ? n : null;
 };
+
+const SETUP_COOLDOWN_MS = 60_000;
+
+function randomSecret() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// Webhook'u Worker'ın kendi adresine kurar. Gizli değeri Worker rastgele üretir ve KV'de saklar; kimsenin
+// elle yazması gerekmez ve yanıta hiçbir gizli değer yazılmaz. Her çağrı gizli değeri yeniler. Hedef her
+// zaman bu Worker'ın /telegram yolu olduğu için tekrar çağrılması zararsızdır; yine de dakikada bir ile sınırlıdır.
+export async function setupWebhook(env, origin, { fetcher = fetch, now = Date.now(), store } = {}) {
+  if (!env.TELEGRAM_BOT_TOKEN) return { ok: false, status: 400, error: 'missing_secrets', missing: ['TELEGRAM_BOT_TOKEN'] };
+  if (!store) return { ok: false, status: 400, error: 'missing_storage' };
+  if (!origin.startsWith('https://')) return { ok: false, status: 400, error: 'https_required' };
+  const current = await store.load();
+  if (current?.at && now - current.at < SETUP_COOLDOWN_MS) return { ok: false, status: 429, error: 'too_soon' };
+  const secret = randomSecret();
+  let body = {};
+  try {
+    const res = await fetcher(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: `${origin}/telegram`, secret_token: secret, allowed_updates: ['message'] }),
+    });
+    body = await res.json().catch(() => ({}));
+  } catch {
+    return { ok: false, status: 502, error: 'telegram_unreachable' };
+  }
+  if (!body.ok) return { ok: false, status: 502, error: 'telegram_rejected', description: String(body.description || '').slice(0, 200) };
+  await store.save({ secret, at: now });
+  return { ok: true, status: 200, webhook: `${origin}/telegram` };
+}

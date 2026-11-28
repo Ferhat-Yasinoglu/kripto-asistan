@@ -50,8 +50,9 @@ Bilgisayar gerekmez; adımların hepsi telefonun tarayıcısından yapılabilir.
    (`wrangler.toml` içindeki `name` ile aynı olmalı). Depolama alanı kendiliğinden açılır.
 4. **Token'ı gir.** Açılan Worker'da **Settings** → **Variables and Secrets** → **Add** → tür **Secret**, ad
    `TELEGRAM_BOT_TOKEN`, değer BotFather'ın verdiği token → **Deploy**.
-5. **Bağlantıyı kur.** Tarayıcıda `https://kripto-asistan.<hesap>.workers.dev/health` adresini aç (adres Worker sayfasında
-   yazar). `"telegram": true` ve `"webhook": true` görmelisin; Worker kendini Telegram'a bu adımda tanıtır.
+5. **Telegram'ı bağla.** Tarayıcıda `https://kripto-asistan.<hesap>.workers.dev/setup` adresini aç (adres Worker sayfasında
+   yazar); `"ok":true` görmelisin. Worker, webhook için rastgele bir gizli değer üretir, KV'de saklar ve Telegram'a kendi
+   adresini bildirir. Adresi yeniden açmak gizli değeri yeniler.
 6. **Sahiplen.** Botuna Telegram'dan `/start` yaz. İlk `/start` yazan sohbet botun sahibi olur; bot bundan sonra yalnızca
    o sohbete yanıt verir. Bu yüzden 5. adımdan hemen sonra yap.
 
@@ -86,7 +87,7 @@ Komut satırını tercih edersen: `npm install`, `npx wrangler login`, `npx wran
 ## Veriler nereye gider
 
 - **Sende kalır:** Alım kayıtların, kendi Cloudflare hesabındaki KV deposunda durur.
-- **CoinGecko:** Yalnızca coin adı ve para birimi (fiyat sorgusu).
+- **CoinGecko, yanıt vermezse Kraken:** Yalnızca coin adı ve para birimi (fiyat sorgusu).
 - **Haber siteleri:** Yalnızca besleme adresine istek.
 - **Telegram:** Sana gönderilen mesajlar.
 - **Anthropic (yalnızca anahtar girdiysen):** Haber başlıkları, sorduğun soru ve tek satırlık özet (fiyat, alım sayısı,
@@ -127,8 +128,8 @@ Each deployment serves one person: your own Cloudflare account and your own Tele
 3. Cloudflare dashboard → Workers & Pages → Create application → GitHub → pick your fork → Save and Deploy. Keep the
    project name `kripto-asistan`. Storage is provisioned automatically.
 4. Worker → Settings → Variables and Secrets → add a **Secret** named `TELEGRAM_BOT_TOKEN`.
-5. Open `https://kripto-asistan.<account>.workers.dev/health`; it registers the Telegram webhook and should show
-   `"telegram": true, "webhook": true`.
+5. Open `https://kripto-asistan.<account>.workers.dev/setup`; it registers the Telegram webhook and should show
+   `"ok":true`.
 6. Send `/start` to your bot. The first chat to do so becomes the owner; the bot answers nobody else.
 
 Set `LANGUAGE = "en"` in `wrangler.toml` for English messages.

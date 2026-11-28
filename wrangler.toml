@@ -33,4 +33,3 @@ AI_MODEL = "claude-opus-5-5"    # yalnızca ANTHROPIC_API_KEY girilirse kullanı
 #   ANTHROPIC_API_KEY       (isteğe bağlı / optional)
 #   COINGECKO_API_KEY       (isteğe bağlı / optional)
 #   TELEGRAM_CHAT_ID        (isteğe bağlı: sahibi elle sabitler / optional: pins the owner)
-#   WEBHOOK_SECRET          (isteğe bağlı: yoksa kendiliğinden üretilir / optional: generated if absent)

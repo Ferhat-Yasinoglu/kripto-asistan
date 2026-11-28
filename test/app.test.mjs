@@ -78,7 +78,7 @@ test('zamanlanmış: Telegram ayarı yoksa hiçbir istek atmaz; fiyat hatasında
   assert.equal(down.sent.length, 0);
 });
 
-test('komut: yabancı sohbete yanıt yok; kurulumda yalnızca /start numarayı söyler', async () => {
+test('komut: yabancı sohbete yanıt yok; ilk /start yazan özel sohbet sahip olur', async () => {
   const net = fakeNet();
   assert.equal(await handleMessage(ENV(), msg('/durum', 999), { fetch: net.fetcher, now: NOW }), null);
   assert.equal(net.calls.length, 0);
@@ -152,46 +152,60 @@ test('worker: webhook gizli değeri ve bilinmeyen yol', async () => {
   assert.equal((await post(env, { 'x-telegram-bot-api-secret-token': 'secret-secret-secret' })).status, 200);
   assert.equal((await post(env, { 'x-telegram-bot-api-secret-token': 'secret-secret-secret' }, 'bozuk')).status, 400);
 
-  // Gizli değer tanımlı değilse üretilir; boş ya da yanlış başlık yine reddedilir, üretilen değer kabul edilir.
-  const auto = ENV({ WEBHOOK_SECRET: '' });
-  assert.equal((await post(auto, { 'x-telegram-bot-api-secret-token': '' })).status, 403);
-  assert.equal((await post(auto, { 'x-telegram-bot-api-secret-token': 'tahmin' })).status, 403);
-  const generated = auto.STATE.dump('setup').secret;
-  assert.match(generated, /^[0-9a-f]{64}$/);
-  assert.equal((await post(auto, { 'x-telegram-bot-api-secret-token': generated })).status, 200);
+  // Gizli değer hiç tanımlı değilse webhook tümüyle kapalıdır.
+  const none = ENV({ WEBHOOK_SECRET: '' });
+  assert.equal((await post(none, { 'x-telegram-bot-api-secret-token': '' })).status, 403);
+  assert.equal((await post(none, { 'x-telegram-bot-api-secret-token': 'tahmin' })).status, 403);
   assert.equal((await worker.fetch(new Request('https://w.example/'), env, ctx)).status, 404);
 });
 
-test('worker: /health webhook\'u bir kez kaydeder, gizli değer sızdırmaz', async () => {
+test('worker: /health kurulum durumunu gösterir, gizli değer sızdırmaz', async () => {
   const ctx = { waitUntil: () => {} };
-  const real = globalThis.fetch;
-  const net = fakeNet();
-  globalThis.fetch = net.fetcher;
-  try {
-    const env = ENV({ WEBHOOK_SECRET: '', TELEGRAM_CHAT_ID: '' });
-    const first = await (await worker.fetch(new Request('https://w.example/health'), env, ctx)).text();
-    assert.deepEqual(JSON.parse(first), { ok: true, storage: true, telegram: true, webhook: true, owner: false, ai: false });
-    assert.equal(net.sent.length, 1);
-    assert.equal(net.sent[0].url, 'https://w.example/telegram');
-    assert.equal(net.sent[0].secret_token, env.STATE.dump('setup').secret);
-    assert.ok(!first.includes(net.sent[0].secret_token) && !first.includes('test-token'));
-    await worker.fetch(new Request('https://w.example/health'), env, ctx);
-    assert.equal(net.sent.length, 1, 'aynı adres için yeniden kaydetmez');
+  const get = async (env) => (await worker.fetch(new Request('https://w.example/health'), env, ctx)).text();
+  const body = await get(ENV());
+  assert.deepEqual(JSON.parse(body), { ok: true, storage: true, telegram: true, webhookSecret: true, owner: true, ai: false });
+  assert.ok(!body.includes('test-token') && !body.includes('secret-secret'));
+  const fresh = JSON.parse(await get(ENV({ TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '', WEBHOOK_SECRET: '' })));
+  assert.deepEqual(fresh, { ok: true, storage: true, telegram: false, webhookSecret: false, owner: false, ai: false });
+  const claimed = JSON.parse(await get(ENV({ TELEGRAM_CHAT_ID: '', STATE: fakeKV({ setup: { chatId: '7' } }) })));
+  assert.equal(claimed.owner, true);
+});
 
-    const noToken = await (await worker.fetch(new Request('https://w.example/health'), ENV({ TELEGRAM_BOT_TOKEN: '' }), ctx)).json();
-    assert.equal(noToken.telegram, false);
-    assert.equal(noToken.webhook, false);
+test('setup: gizli değeri Worker üretir, KV\'de saklar, yanıta sızdırmaz', async () => {
+  const { setupWebhook } = await import('../src/telegram.js');
+  const calls = [];
+  const ok = async (url, init) => { calls.push({ url: String(url), body: JSON.parse(init.body) }); return Response.json({ ok: true }); };
+  let saved = null;
+  const store = { load: async () => saved, save: async (v) => { saved = v; } };
+  const done = await setupWebhook(ENV(), 'https://w.example', { fetcher: ok, now: 1_000_000, store });
+  assert.deepEqual(done, { ok: true, status: 200, webhook: 'https://w.example/telegram' });
+  assert.equal(calls[0].body.url, 'https://w.example/telegram');
+  assert.match(calls[0].body.secret_token, /^[A-Za-z0-9_-]{40,}$/);
+  assert.equal(saved.secret, calls[0].body.secret_token);
+  assert.notEqual(saved.secret, 'secret-secret-secret');
+  assert.ok(!JSON.stringify(done).includes(saved.secret) && !JSON.stringify(done).includes('test-token'));
 
-    // Telegram reddederse dakikada bir kezden fazla denemez.
-    let tries = 0;
-    globalThis.fetch = async () => { tries += 1; return new Response('{"ok":false}', { status: 401 }); };
-    const bad = ENV({ WEBHOOK_SECRET: '' });
-    for (let i = 0; i < 3; i += 1) {
-      const body = await (await worker.fetch(new Request('https://w.example/health'), bad, ctx)).json();
-      assert.equal(body.webhook, false);
-    }
-    assert.equal(tries, 1);
-  } finally {
-    globalThis.fetch = real;
-  }
+  assert.equal((await setupWebhook(ENV(), 'https://w.example', { fetcher: ok, now: 1_030_000, store })).error, 'too_soon');
+  const first = saved.secret;
+  assert.equal((await setupWebhook(ENV(), 'https://w.example', { fetcher: ok, now: 1_100_000, store })).ok, true);
+  assert.notEqual(saved.secret, first, 'her kurulum gizli değeri yeniler');
+
+  const fresh = { load: async () => null, save: async () => { throw new Error('kaydedilmemeli'); } };
+  assert.deepEqual((await setupWebhook(ENV({ TELEGRAM_BOT_TOKEN: '' }), 'https://w.example', { fetcher: ok, store: fresh })).missing, ['TELEGRAM_BOT_TOKEN']);
+  assert.equal((await setupWebhook(ENV(), 'https://w.example', { fetcher: ok })).error, 'missing_storage');
+  assert.equal((await setupWebhook(ENV(), 'http://w.example', { fetcher: ok, store: fresh })).error, 'https_required');
+  const rejected = await setupWebhook(ENV(), 'https://w.example', { fetcher: async () => Response.json({ ok: false, description: 'Unauthorized' }), store: fresh });
+  assert.equal(rejected.error, 'telegram_rejected');
+  assert.equal(calls.length, 2, 'eksik ya da hatalı durumda Telegram çağrılmaz');
+});
+
+test('worker: /setup sonrası yalnızca üretilen gizli değer geçerlidir', async () => {
+  const ctx = { waitUntil: () => {} };
+  const env = ENV({ STATE: fakeKV({ webhook: { secret: 'uretilen-gizli-deger-0123456789', at: 1 } }) });
+  const post = (token) => worker.fetch(new Request('https://w.example/telegram', { method: 'POST', headers: { 'x-telegram-bot-api-secret-token': token }, body: '{}' }), env, ctx);
+  assert.equal((await post('secret-secret-secret')).status, 403, 'eski elle girilmiş değer artık geçmez');
+  assert.equal((await post('uretilen-gizli-deger-0123456789')).status, 200);
+  const health = await (await worker.fetch(new Request('https://w.example/health'), ENV({ WEBHOOK_SECRET: '', STATE: env.STATE }), ctx)).text();
+  assert.equal(JSON.parse(health).webhookSecret, true);
+  assert.ok(!health.includes('uretilen-gizli'));
 });
