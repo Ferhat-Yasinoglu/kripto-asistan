@@ -29,6 +29,15 @@ export async function send(env, chatId, text, fetcher = fetch) {
   return ok;
 }
 
+export async function setWebhook(env, url, secret, fetcher = fetch) {
+  const res = await fetcher(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url, secret_token: secret, allowed_updates: ['message'], drop_pending_updates: true }),
+  });
+  return res.ok;
+}
+
 // Sabit zamanlı karşılaştırma: webhook gizli değeri zamanlama farkından sızmasın.
 export function safeEqual(a, b) {
   const x = String(a ?? '');

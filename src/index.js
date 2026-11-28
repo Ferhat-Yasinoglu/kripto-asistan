@@ -1,11 +1,12 @@
 // Cloudflare Worker giriş noktası.
 //   scheduled → saatte bir fiyat, günde bir hatırlatma ve haber kontrolü
 //   POST /telegram → Telegram webhook'u (gizli başlıkla doğrulanır)
-//   GET /health → kurulum durumu (gizli değer içermez)
+//   GET /health → kurulum durumu (gizli değer içermez); ilk açılışta webhook'u Telegram'a kaydeder
 
 import { readConfig } from './config.js';
 import { runScheduled, handleMessage } from './app.js';
 import { safeEqual } from './telegram.js';
+import { webhookSecret, ensureWebhook, ownerChat } from './setup.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -22,14 +23,15 @@ export default {
 
     if (request.method === 'GET' && url.pathname === '/health') {
       const cfg = readConfig(env);
-      return json({ ok: true, telegram: cfg.hasTelegram, chat: Boolean(cfg.chatId), webhookSecret: Boolean(env.WEBHOOK_SECRET), ai: cfg.hasAi, storage: Boolean(env.STATE) });
+      const storage = Boolean(env.STATE);
+      const webhook = storage ? await ensureWebhook(env, url.origin).catch(() => false) : false;
+      const owner = storage ? await ownerChat(env).catch(() => null) : null;
+      return json({ ok: true, storage, telegram: cfg.hasTelegram, webhook, owner: Boolean(owner), ai: cfg.hasAi });
     }
 
     if (request.method === 'POST' && url.pathname === '/telegram') {
-      // Gizli değer tanımlı değilse webhook tümüyle kapalıdır.
-      if (!env.WEBHOOK_SECRET || !safeEqual(request.headers.get('x-telegram-bot-api-secret-token'), env.WEBHOOK_SECRET)) {
-        return json({ error: 'forbidden' }, 403);
-      }
+      const given = request.headers.get('x-telegram-bot-api-secret-token');
+      if (!env.STATE || !given || !safeEqual(given, await webhookSecret(env))) return json({ error: 'forbidden' }, 403);
       if (Number(request.headers.get('content-length') || 0) > 64 * 1024) return json({ error: 'too_large' }, 413);
       let update;
       try { update = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }

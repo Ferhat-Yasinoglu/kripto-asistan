@@ -14,5 +14,8 @@ export const loadCooldowns = (kv) => get(kv, 'cooldowns', {});
 export const saveCooldowns = (kv, value) => put(kv, 'cooldowns', value);
 export const loadSeen = (kv) => get(kv, 'seen', []);
 export const saveSeen = (kv, ids) => put(kv, 'seen', ids.slice(-400));
+// Kurulum kaydı: { secret, webhook, chatId, triedAt }
+export const loadSetup = (kv) => get(kv, 'setup', {});
+export const saveSetup = (kv, value) => put(kv, 'setup', value);
 export const loadMeta = (kv) => get(kv, 'meta', {});
 export const saveMeta = (kv, value) => put(kv, 'meta', value);

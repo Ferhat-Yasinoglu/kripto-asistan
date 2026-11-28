@@ -42,7 +42,6 @@ export function readConfig(env) {
     watch: list(env.WATCH_KEYWORDS, DEFAULT_WATCH).map((k) => k.toLowerCase()),
     aiModel: env.AI_MODEL || 'claude-opus-5-5',
     hasTelegram: Boolean(env.TELEGRAM_BOT_TOKEN),
-    chatId: env.TELEGRAM_CHAT_ID ? String(env.TELEGRAM_CHAT_ID).trim() : null,
     hasAi: Boolean(env.ANTHROPIC_API_KEY),
   };
 }

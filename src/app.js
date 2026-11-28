@@ -10,6 +10,7 @@ import { fetchNews, selectNews } from './news.js';
 import { strings, formatters, esc } from './i18n.js';
 import { send, parseCommand, parseAmount } from './telegram.js';
 import * as ai from './ai.js';
+import { ownerChat, claimOwner } from './setup.js';
 
 function contextLine(cfg, f, market, summary) {
   const parts = [`${cfg.coin}: ${market ? f.money(market.price) : '?'}`];
@@ -30,12 +31,13 @@ export async function runScheduled(env, deps = {}) {
   const fetcher = deps.fetch || fetch;
   const now = deps.now ?? Date.now();
   const cfg = readConfig(env);
-  if (!cfg.hasTelegram || !cfg.chatId) return { skipped: 'telegram' };
+  const owner = cfg.hasTelegram && env.STATE ? await ownerChat(env) : null;
+  if (!owner) return { skipped: 'telegram' };
   const t = strings(cfg.lang);
   const f = formatters(cfg);
   const local = localParts(new Date(now), cfg.timezone);
   const sent = [];
-  const say = async (text) => { if (await send(env, cfg.chatId, text, fetcher)) sent.push(text); };
+  const say = async (text) => { if (await send(env, owner, text, fetcher)) sent.push(text); };
 
   // 1) Fiyat uyarıları
   const market = await fetchMarket(env, cfg, fetcher).catch(() => null);
@@ -98,10 +100,14 @@ export async function handleMessage(env, message, deps = {}) {
   const cmd = parseCommand(message.text);
   if (!cmd) return null;
 
-  // Kurulum: sohbet numarası henüz tanımlı değilse yalnızca /start'a numarayı söyler.
-  if (!cfg.chatId) return cmd.isStart ? reply(t.setupChat(esc(chatId))) : null;
-  // Başka sohbetlere hiç yanıt verilmez.
-  if (chatId !== cfg.chatId) return null;
+  // Kurulum: botun sahibi, ilk /start yazan sohbettir. Sahip belli olduktan sonra başka sohbetlere hiç yanıt verilmez.
+  const owner = await ownerChat(env);
+  if (!owner) {
+    const isPrivate = !message.chat.type || message.chat.type === 'private';
+    if (!cmd.isStart || !isPrivate || !env.STATE || !(await claimOwner(env, chatId))) return null;
+    return reply(`${t.claimed}\n\n${t.help}\n\n<i>${t.disclaimer}</i>`);
+  }
+  if (chatId !== owner) return null;
 
   const local = localParts(new Date(now), cfg.timezone);
 

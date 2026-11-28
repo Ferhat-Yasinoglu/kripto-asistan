@@ -40,43 +40,29 @@ Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nö
 ## Kurulum
 
 Her kurulum tek kişi içindir: kendi Cloudflare hesabında, kendi Telegram botunla çalışır. Ücretsiz Cloudflare planı yeter.
-Gerekenler: bir Cloudflare hesabı, Node.js 20+ ve Telegram.
+Bilgisayar gerekmez; adımların hepsi telefonun tarayıcısından yapılabilir.
 
-1. **Kodu al**
-   ```sh
-   git clone https://github.com/Ferhat-Yasinoglu/kripto-asistan
-   cd kripto-asistan
-   npm install
-   npx wrangler login
-   ```
-2. **Depolama alanını aç** ve çıkan `id` değerini `wrangler.toml` içindeki `REPLACE_WITH_YOUR_KV_ID` yerine yaz.
-   ```sh
-   npx wrangler kv namespace create STATE
-   ```
-3. **Telegram botunu oluştur.** Telegram'da `@BotFather` ile konuş, `/newbot` yaz, verdiği token'ı sakla.
-4. **Gizli değerleri gir.** Bunlar hiçbir dosyaya yazılmaz.
-   ```sh
-   npx wrangler secret put TELEGRAM_BOT_TOKEN
-   npx wrangler secret put WEBHOOK_SECRET        # kendi uyduracağın 32+ karakter: harf, rakam, _ ve -
-   ```
-5. **Yayına al.** Çıktıdaki adresi (`https://kripto-asistan.<hesap>.workers.dev`) not et.
-   ```sh
-   npm run deploy
-   ```
-6. **Telegram'ı bağla.**
-   ```sh
-   TELEGRAM_BOT_TOKEN=… WEBHOOK_SECRET=… WORKER_URL=https://kripto-asistan.<hesap>.workers.dev npm run webhook
-   ```
-7. **Sohbet numaranı kaydet.** Botuna Telegram'dan `/start` yaz; sana bir numara söyler. Onu gir ve yeniden yayına al:
-   ```sh
-   npx wrangler secret put TELEGRAM_CHAT_ID
-   npm run deploy
-   ```
-   Bundan sonra bot yalnızca sana yanıt verir.
-8. **Denetle.** `https://…workers.dev/health` adresinde `telegram`, `chat`, `webhookSecret`, `storage` değerleri `true` olmalı.
+1. **Telegram botunu oluştur.** Telegram'da `@BotFather` ile konuş, `/newbot` yaz, bir ad ve `bot` ile biten bir kullanıcı
+   adı ver. Verdiği token'ı sakla; kimseyle paylaşma.
+2. **Depoyu kendi GitHub hesabına al.** Bu sayfanın üstündeki **Fork** düğmesi.
+3. **Cloudflare'e bağla.** [Cloudflare panosu](https://dash.cloudflare.com) → **Workers & Pages** → **Create application**
+   → **GitHub** → kendi `kripto-asistan` deponu seç → **Save and Deploy**. Proje adını `kripto-asistan` olarak bırak
+   (`wrangler.toml` içindeki `name` ile aynı olmalı). Depolama alanı kendiliğinden açılır.
+4. **Token'ı gir.** Açılan Worker'da **Settings** → **Variables and Secrets** → **Add** → tür **Secret**, ad
+   `TELEGRAM_BOT_TOKEN`, değer BotFather'ın verdiği token → **Deploy**.
+5. **Bağlantıyı kur.** Tarayıcıda `https://kripto-asistan.<hesap>.workers.dev/health` adresini aç (adres Worker sayfasında
+   yazar). `"telegram": true` ve `"webhook": true` görmelisin; Worker kendini Telegram'a bu adımda tanıtır.
+6. **Sahiplen.** Botuna Telegram'dan `/start` yaz. İlk `/start` yazan sohbet botun sahibi olur; bot bundan sonra yalnızca
+   o sohbete yanıt verir. Bu yüzden 5. adımdan hemen sonra yap.
 
-İsteğe bağlı: `npx wrangler secret put ANTHROPIC_API_KEY` (haber özeti ve `/sor`; kullanım başına ücretlidir),
-`npx wrangler secret put COINGECKO_API_KEY` (ücretsiz «demo» anahtarı; fiyat isteği sınıra takılırsa).
+Sonra `/alim 50` ile ilk alımını kaydedebilir, `/durum` ile özete bakabilirsin. Uyarılar kendiliğinden gelir.
+
+İsteğe bağlı gizli değerler (aynı yerden, tür **Secret**): `ANTHROPIC_API_KEY` (haber özeti ve `/sor`; kullanım başına
+ücretlidir), `COINGECKO_API_KEY` (ücretsiz «demo» anahtarı; fiyat isteği sınıra takılırsa), `TELEGRAM_CHAT_ID` (sahibi
+elle sabitlemek istersen).
+
+Komut satırını tercih edersen: `npm install`, `npx wrangler login`, `npx wrangler secret put TELEGRAM_BOT_TOKEN`,
+`npm run deploy`, ardından 5. ve 6. adım.
 
 ## Ayarlar
 
@@ -134,9 +120,18 @@ tells you when something matters. **It never gives buy/sell signals or price pre
 It does not connect to any exchange and never asks for passwords, API keys or seed phrases. The holding period is only a
 counter you configure; it is not tax advice, and rules differ by country and change.
 
-Each deployment serves one person: your own Cloudflare account and your own Telegram bot. Set `LANGUAGE = "en"` in
-`wrangler.toml` and follow the setup steps above (`wrangler kv namespace create STATE`, the secrets, `npm run deploy`,
-`npm run webhook`, then `/start` to get your chat id).
+Each deployment serves one person: your own Cloudflare account and your own Telegram bot. No computer needed:
+
+1. Create a bot with `@BotFather` (`/newbot`) and keep the token private.
+2. Fork this repository.
+3. Cloudflare dashboard → Workers & Pages → Create application → GitHub → pick your fork → Save and Deploy. Keep the
+   project name `kripto-asistan`. Storage is provisioned automatically.
+4. Worker → Settings → Variables and Secrets → add a **Secret** named `TELEGRAM_BOT_TOKEN`.
+5. Open `https://kripto-asistan.<account>.workers.dev/health`; it registers the Telegram webhook and should show
+   `"telegram": true, "webhook": true`.
+6. Send `/start` to your bot. The first chat to do so becomes the owner; the bot answers nobody else.
+
+Set `LANGUAGE = "en"` in `wrangler.toml` for English messages.
 
 ## Lisans / License
 

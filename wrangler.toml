@@ -7,11 +7,10 @@ compatibility_flags = ["nodejs_compat"]
 [triggers]
 crons = ["17 * * * *"]
 
-# `npx wrangler kv namespace create STATE` çıktısındaki id'yi buraya yaz.
-# Paste the id printed by `npx wrangler kv namespace create STATE`.
+# Depolama alanı ilk yayında kendiliğinden açılır (id yazmak gerekmez).
+# The KV namespace is provisioned automatically on first deploy (no id needed).
 [[kv_namespaces]]
 binding = "STATE"
-id = "REPLACE_WITH_YOUR_KV_ID"
 
 [vars]
 LANGUAGE = "tr"                 # tr | en
@@ -29,8 +28,9 @@ AI_MODEL = "claude-opus-5-5"    # yalnızca ANTHROPIC_API_KEY girilirse kullanı
 # WATCH_KEYWORDS = "haltefrist,steuer,bafin"      # boşsa varsayılan liste
 
 # Gizli değerler buraya YAZILMAZ / secrets never go in this file:
-#   npx wrangler secret put TELEGRAM_BOT_TOKEN
-#   npx wrangler secret put TELEGRAM_CHAT_ID
-#   npx wrangler secret put WEBHOOK_SECRET
-#   npx wrangler secret put ANTHROPIC_API_KEY     (isteğe bağlı / optional)
-#   npx wrangler secret put COINGECKO_API_KEY     (isteğe bağlı / optional)
+# Cloudflare panosu → Worker → Settings → Variables and Secrets → tür: Secret
+#   TELEGRAM_BOT_TOKEN      (zorunlu / required)
+#   ANTHROPIC_API_KEY       (isteğe bağlı / optional)
+#   COINGECKO_API_KEY       (isteğe bağlı / optional)
+#   TELEGRAM_CHAT_ID        (isteğe bağlı: sahibi elle sabitler / optional: pins the owner)
+#   WEBHOOK_SECRET          (isteğe bağlı: yoksa kendiliğinden üretilir / optional: generated if absent)
