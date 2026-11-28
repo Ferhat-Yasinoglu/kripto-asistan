@@ -66,6 +66,20 @@ elle sabitlemek istersen).
 Komut satırını tercih edersen: `npm install`, `npx wrangler login`, `npx wrangler secret put TELEGRAM_BOT_TOKEN`,
 `npm run deploy`, ardından 5. ve 6. adım.
 
+## Ortak kip (isteğe bağlı)
+
+Varsayılan kurulum tek kişiliktir. `PUBLIC_MODE` değeri `true` ve `BOT_USERNAME` botun kullanıcı adı olarak ayarlanırsa
+bot `/start` yazan herkese hizmet verir ve Worker'ın ana adresi (`https://…workers.dev/`) «Telegram'da aç» düğmeli bir
+tanıtım sayfası gösterir. İkisi de Cloudflare panosundan düz değişken olarak eklenebilir.
+
+- Her kullanıcının alımları ve plan günü kendi sohbet numarası altında ayrı tutulur; `/unut` hepsini siler.
+- Fiyat uyarıları ve haberler herkese, hatırlatmalar yalnızca ilgili kişiye gider.
+- `/sor` ortak kipte kapalıdır.
+- `MAX_USERS` varsayılanı 40'tır: ücretsiz Cloudflare planı bir çalıştırmada en çok 50 dış istek yapabilir ve her
+  bildirim bir istektir. Daha fazla kullanıcı için ücretli Workers planı gerekir.
+- Botu işleten kişi başkalarının verisini tutmuş olur. Bulunduğun ülkede bunun gerektirdiği bilgilendirmeleri
+  (örneğin Almanya'da Impressum ve Datenschutzerklärung) kendin sağlamalısın; `OPERATOR_CONTACT` sayfada gösterilir.
+
 ## Ayarlar
 
 `wrangler.toml` içindeki `[vars]` bölümünden değişir; değiştirdikten sonra `npm run deploy`.
@@ -84,10 +98,15 @@ Komut satırını tercih edersen: `npm install`, `npx wrangler login`, `npx wran
 | `NEWS_FEEDS` | dört besleme | Virgülle ayrılmış `https://` RSS/Atom adresleri |
 | `WATCH_KEYWORDS` | bkz. `src/config.js` | Başlıkta geçince aynı gün bildirilecek kelimeler |
 | `AI_MODEL` | `claude-opus-5-5` | Yalnızca anahtar girildiyse kullanılır |
+| `PUBLIC_MODE` | boş | `true`: ortak kip (yukarıya bak) |
+| `BOT_USERNAME` | boş | Tanıtım sayfasındaki düğmenin açacağı bot (`@` olmadan) |
+| `MAX_USERS` | `40` | Ortak kipte en çok kullanıcı |
+| `OPERATOR_CONTACT` | boş | Tanıtım sayfasında gösterilecek işleten bilgisi |
 
 ## Veriler nereye gider
 
-- **Sende kalır:** Alım kayıtların, kendi Cloudflare hesabındaki KV deposunda durur.
+- **Sende kalır:** Alım kayıtların, kendi Cloudflare hesabındaki KV deposunda durur. Ortak kipte kullanıcıların
+  sohbet numaraları ve alımları da botu işletenin KV deposunda durur.
 - **CoinGecko, yanıt vermezse Kraken:** Yalnızca coin adı ve para birimi (fiyat sorgusu).
 - **Haber siteleri:** Yalnızca besleme adresine istek.
 - **Telegram:** Sana gönderilen mesajlar.

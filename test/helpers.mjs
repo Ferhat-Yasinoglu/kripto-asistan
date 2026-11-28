@@ -1,6 +1,6 @@
 export function fakeKV(initial = {}) {
   const map = new Map(Object.entries(initial).map(([k, v]) => [k, JSON.stringify(v)]));
-  return { get: async (k) => (map.has(k) ? map.get(k) : null), put: async (k, v) => { map.set(k, v); }, dump: (k) => JSON.parse(map.get(k) ?? 'null') };
+  return { get: async (k) => (map.has(k) ? map.get(k) : null), put: async (k, v) => { map.set(k, v); }, delete: async (k) => { map.delete(k); }, dump: (k) => JSON.parse(map.get(k) ?? 'null') };
 }
 
 export const MARKET = (over = {}) => [{

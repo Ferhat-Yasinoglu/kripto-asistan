@@ -1,6 +1,7 @@
 // Cloudflare Worker giriş noktası.
 //   scheduled → saatte bir fiyat, günde bir hatırlatma ve haber kontrolü
 //   POST /telegram → Telegram webhook'u (gizli başlıkla doğrulanır)
+//   GET / → tanıtım sayfası
 //   GET /health → kurulum durumu (gizli değer içermez)
 //   GET /setup → Telegram webhook'unu bu Worker'a bağlar; gizli değeri kendisi üretir ve KV'de saklar
 
@@ -9,6 +10,7 @@ import { runScheduled, handleMessage } from './app.js';
 import { safeEqual, setupWebhook } from './telegram.js';
 import { loadWebhook, saveWebhook } from './state.js';
 import { ownerChat } from './setup.js';
+import { landingPage } from './site.js';
 
 // /setup ile üretilen gizli değer önceliklidir; yoksa elle girilmiş WEBHOOK_SECRET kullanılır.
 async function webhookSecret(env) {
@@ -29,11 +31,23 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    if (request.method === 'GET' && url.pathname === '/') {
+      return new Response(landingPage(readConfig(env)), {
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'public, max-age=300',
+          'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+          'x-content-type-options': 'nosniff',
+          'referrer-policy': 'no-referrer',
+        },
+      });
+    }
+
     if (request.method === 'GET' && url.pathname === '/health') {
       const cfg = readConfig(env);
       const storage = Boolean(env.STATE);
       const owner = storage ? await ownerChat(env).catch(() => null) : null;
-      return json({ ok: true, storage, telegram: cfg.hasTelegram, webhookSecret: Boolean(await webhookSecret(env)), owner: Boolean(owner), ai: cfg.hasAi });
+      return json({ ok: true, storage, telegram: cfg.hasTelegram, webhookSecret: Boolean(await webhookSecret(env)), owner: Boolean(owner), public: cfg.publicMode, ai: cfg.hasAi });
     }
 
     if (request.method === 'GET' && url.pathname === '/setup') {

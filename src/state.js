@@ -1,4 +1,4 @@
-// KV üzerinde küçük bir sarmalayıcı. Bütün durum tek kullanıcıya aittir (her kurulum bir kişi içindir).
+// KV üzerinde küçük bir sarmalayıcı. Tek kullanıcılı kipte bütün durum sahibine aittir; ortak kipte kişisel kayıtlar sohbet numarasıyla ayrılır.
 
 async function get(kv, key, fallback) {
   const raw = await kv.get(key);
@@ -8,8 +8,10 @@ async function get(kv, key, fallback) {
 
 const put = (kv, key, value) => kv.put(key, JSON.stringify(value));
 
-export const loadPurchases = (kv) => get(kv, 'purchases', []);
-export const savePurchases = (kv, list) => put(kv, 'purchases', list);
+// scope: ortak (çok kullanıcılı) kipte sohbet numarası; tek kullanıcılı kipte null.
+const scoped = (name, scope) => (scope ? `${name}:${scope}` : name);
+export const loadPurchases = (kv, scope = null) => get(kv, scoped('purchases', scope), []);
+export const savePurchases = (kv, list, scope = null) => put(kv, scoped('purchases', scope), list);
 export const loadCooldowns = (kv) => get(kv, 'cooldowns', {});
 export const saveCooldowns = (kv, value) => put(kv, 'cooldowns', value);
 export const loadSeen = (kv) => get(kv, 'seen', []);
@@ -18,8 +20,15 @@ export const saveSeen = (kv, ids) => put(kv, 'seen', ids.slice(-400));
 export const loadSetup = (kv) => get(kv, 'setup', {});
 export const saveSetup = (kv, value) => put(kv, 'setup', value);
 // Telegram'dan değiştirilen ayarlar: { savingsPlanDay }
-export const loadSettings = (kv) => get(kv, 'settings', {});
-export const saveSettings = (kv, value) => put(kv, 'settings', value);
+export const loadSettings = (kv, scope = null) => get(kv, scoped('settings', scope), {});
+export const saveSettings = (kv, value, scope = null) => put(kv, scoped('settings', scope), value);
+// Ortak kipte kayıtlı sohbet numaraları.
+export const loadUsers = (kv) => get(kv, 'users', []);
+export const saveUsers = (kv, ids) => put(kv, 'users', ids);
+export async function forget(kv, scope = null) {
+  await kv.delete(scoped('purchases', scope));
+  await kv.delete(scoped('settings', scope));
+}
 export const loadMeta = (kv) => get(kv, 'meta', {});
 export const saveMeta = (kv, value) => put(kv, 'meta', value);
 export const loadWebhook = (kv) => get(kv, 'webhook', null);

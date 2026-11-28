@@ -47,6 +47,7 @@ const ALIASES = {
   haber: 'news', haberler: 'news', news: 'news',
   sor: 'ask', ask: 'ask',
   plan: 'plan', sparplan: 'plan', gun: 'plan',
+  unut: 'forget', forget: 'forget',
 };
 
 export function parseCommand(text) {

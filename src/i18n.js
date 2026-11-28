@@ -50,6 +50,11 @@ const tr = {
   planUsage: 'Kullanım: <code>/plan 3</code> (ayın 1-28. günü) ya da <code>/plan kapat</code>',
   planSet: (day) => `Düzenli alım günün: her ayın ${day}. günü. İki gün önce ve o gün hatırlatacağım.`,
   planOff: 'Düzenli alım hatırlatması kapalı. Açmak için: <code>/plan 3</code>',
+  forgetHelp: '/unut — bütün kayıtlarını siler',
+  welcome: 'Hoş geldin. Bundan sonra sert fiyat hareketlerini ve önemli haberleri sana da bildireceğim.\nSakladığım tek şey bu sohbetin numarası ve senin yazdığın alımlar; /unut hepsini siler.',
+  full: 'Şu an yeni kullanıcı alamıyorum; kullanıcı sınırı doldu. Kod açık: kendi kopyanı kurabilirsin.',
+  forgotten: 'Bütün kayıtların silindi ve bildirimler durduruldu. Yeniden başlamak için /start yaz.',
+  askPublicOff: 'Soru yanıtlama bu ortak botta kapalı. Öbür komutlar için /yardim yaz.',
 };
 
 const en = {
@@ -101,6 +106,11 @@ const en = {
   planUsage: 'Usage: <code>/plan 3</code> (day 1-28 of the month) or <code>/plan off</code>',
   planSet: (day) => `Your regular purchase day: day ${day} of each month. I will remind you two days before and on the day.`,
   planOff: 'Regular purchase reminders are off. To turn on: <code>/plan 3</code>',
+  forgetHelp: '/forget — delete everything stored about you',
+  welcome: 'Welcome. From now on I will also tell you about sharp price moves and important news.\nAll I store is this chat\'s id and the purchases you type; /forget deletes everything.',
+  full: 'I cannot take new users right now; the user limit is reached. The code is open: you can run your own copy.',
+  forgotten: 'Everything stored about you was deleted and notifications stopped. Send /start to begin again.',
+  askPublicOff: 'Question answering is turned off on this shared bot. Send /help for the other commands.',
 };
 
 const ALL = { tr, en };

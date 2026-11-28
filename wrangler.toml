@@ -2,6 +2,8 @@ name = "kripto-asistan"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 compatibility_flags = ["nodejs_compat"]
+# Cloudflare panosundan eklenen değişkenler yayında silinmesin / keep variables added in the dashboard.
+keep_vars = true
 
 # Saatte bir çalışır / runs hourly.
 [triggers]
@@ -24,6 +26,12 @@ WEEKLY_DIGEST_DAY = "1"         # haftalık haber özeti günü: 1=Pazartesi …
 SAVINGS_PLAN_DAY = ""           # Sparplan günü (1-28); boş = hatırlatma yok
 HOLDING_PERIOD_YEARS = "1"      # vergisiz satış için bekleme süresi; 0 = izleme
 AI_MODEL = "claude-opus-5-5"    # yalnızca ANTHROPIC_API_KEY girilirse kullanılır
+# Ortak kip: bot /start yazan herkese hizmet verir, tanıtım sayfasındaki düğme botu açar.
+# Shared mode: the bot serves everyone who sends /start; the landing page button opens the bot.
+# PUBLIC_MODE = "true"
+# BOT_USERNAME = "ornek_bot"                      # @ olmadan / without @
+# MAX_USERS = "40"                                # ücretsiz planda 40'ı geçme / keep at 40 on the free plan
+# OPERATOR_CONTACT = "Ad Soyad, e-posta"          # tanıtım sayfasında gösterilir / shown on the landing page
 # NEWS_FEEDS = "https://…/rss,https://…/feed"     # boşsa varsayılan liste
 # WATCH_KEYWORDS = "haltefrist,steuer,bafin"      # boşsa varsayılan liste
 

@@ -178,17 +178,17 @@ test('worker: webhook gizli değeri ve bilinmeyen yol', async () => {
   const none = ENV({ WEBHOOK_SECRET: '' });
   assert.equal((await post(none, { 'x-telegram-bot-api-secret-token': '' })).status, 403);
   assert.equal((await post(none, { 'x-telegram-bot-api-secret-token': 'tahmin' })).status, 403);
-  assert.equal((await worker.fetch(new Request('https://w.example/'), env, ctx)).status, 404);
+  assert.equal((await worker.fetch(new Request('https://w.example/yok'), env, ctx)).status, 404);
 });
 
 test('worker: /health kurulum durumunu gösterir, gizli değer sızdırmaz', async () => {
   const ctx = { waitUntil: () => {} };
   const get = async (env) => (await worker.fetch(new Request('https://w.example/health'), env, ctx)).text();
   const body = await get(ENV());
-  assert.deepEqual(JSON.parse(body), { ok: true, storage: true, telegram: true, webhookSecret: true, owner: true, ai: false });
+  assert.deepEqual(JSON.parse(body), { ok: true, storage: true, telegram: true, webhookSecret: true, owner: true, public: false, ai: false });
   assert.ok(!body.includes('test-token') && !body.includes('secret-secret'));
   const fresh = JSON.parse(await get(ENV({ TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '', WEBHOOK_SECRET: '' })));
-  assert.deepEqual(fresh, { ok: true, storage: true, telegram: false, webhookSecret: false, owner: false, ai: false });
+  assert.deepEqual(fresh, { ok: true, storage: true, telegram: false, webhookSecret: false, owner: false, public: false, ai: false });
   const claimed = JSON.parse(await get(ENV({ TELEGRAM_CHAT_ID: '', STATE: fakeKV({ setup: { chatId: '7' } }) })));
   assert.equal(claimed.owner, true);
 });
@@ -230,4 +230,88 @@ test('worker: /setup sonrası yalnızca üretilen gizli değer geçerlidir', asy
   const health = await (await worker.fetch(new Request('https://w.example/health'), ENV({ WEBHOOK_SECRET: '', STATE: env.STATE }), ctx)).text();
   assert.equal(JSON.parse(health).webhookSecret, true);
   assert.ok(!health.includes('uretilen-gizli'));
+});
+
+const PUB = (over = {}) => ENV({ PUBLIC_MODE: 'true', BOT_USERNAME: 'ornek_bot', TELEGRAM_CHAT_ID: '', ...over });
+const priv = (text, chat) => ({ chat: { id: chat, type: 'private' }, text });
+
+test('ortak kip: herkes kaydolur, kayıtlar birbirinden ayrıdır', async () => {
+  const env = PUB();
+  const net = fakeNet();
+  const hello = await handleMessage(env, priv('/start', 7), { fetch: net.fetcher, now: NOW });
+  assert.match(hello, /Hoş geldin/);
+  assert.match(hello, /\/unut/);
+  await handleMessage(env, priv('/alim 50', 7), { fetch: net.fetcher, now: NOW });
+  await handleMessage(env, priv('/alim 200', 8), { fetch: net.fetcher, now: NOW });
+  assert.deepEqual(env.STATE.dump('users'), ['7', '8'], 'ilk komut da kaydeder');
+  assert.equal(env.STATE.dump('purchases:7')[0].amount, 50);
+  assert.equal(env.STATE.dump('purchases:8')[0].amount, 200);
+  assert.equal(env.STATE.dump('purchases'), null, 'ortak kipte paylaşılan kayıt yok');
+  assert.equal(env.STATE.dump('setup'), null, 'ortak kipte kimse botu sahiplenmez');
+  const mine = await handleMessage(env, priv('/alimlar', 7), { fetch: net.fetcher, now: NOW });
+  assert.match(mine, /50/);
+  assert.doesNotMatch(mine, /200/);
+  assert.ok(net.sent.every((m) => ['7', '8'].includes(String(m.chat_id))));
+});
+
+test('ortak kip: grup sohbeti, kullanıcı sınırı, /sor ve /unut', async () => {
+  const net = fakeNet();
+  const env = PUB({ MAX_USERS: '1', ANTHROPIC_API_KEY: 'k' });
+  assert.equal(await handleMessage(env, { chat: { id: -100, type: 'group' }, text: '/start' }, { fetch: net.fetcher, now: NOW }), null);
+  await handleMessage(env, priv('/start', 7), { fetch: net.fetcher, now: NOW });
+  assert.match(await handleMessage(env, priv('/start', 8), { fetch: net.fetcher, now: NOW }), /sınırı doldu/);
+  assert.deepEqual(env.STATE.dump('users'), ['7']);
+  assert.match(await handleMessage(env, priv('/sor ne alayım?', 7), { fetch: net.fetcher, now: NOW }), /kapalı/);
+  assert.ok(!net.calls.some((u) => u.includes('anthropic')), 'ortak kipte yapay zekâ çağrılmaz');
+
+  await handleMessage(env, priv('/alim 50', 7), { fetch: net.fetcher, now: NOW });
+  await handleMessage(env, priv('/plan 15', 7), { fetch: net.fetcher, now: NOW });
+  assert.deepEqual(env.STATE.dump('settings:7'), { savingsPlanDay: 15 });
+  assert.equal(env.STATE.dump('settings'), null, 'plan günü kişiye özeldir');
+  assert.match(await handleMessage(env, priv('/unut', 7), { fetch: net.fetcher, now: NOW }), /silindi/);
+  assert.deepEqual(env.STATE.dump('users'), []);
+  assert.equal(env.STATE.dump('purchases:7'), null);
+  assert.equal(env.STATE.dump('settings:7'), null);
+  assert.match(await handleMessage(env, priv('/unut', 9), { fetch: net.fetcher, now: NOW }), /silindi/);
+  assert.deepEqual(env.STATE.dump('users'), [], '/unut kimseyi kaydetmez');
+});
+
+test('ortak kip: uyarı herkese, plan hatırlatması yalnızca sahibine gider', async () => {
+  const env = PUB({ STATE: fakeKV({ users: ['7', '8'], seen: ['eski'], 'settings:7': { savingsPlanDay: 30 } }) });
+  const net = fakeNet({ market: MARKET({ price_change_percentage_24h_in_currency: -9.4 }) });
+  await runScheduled(env, { fetch: net.fetcher, now: NOW });
+  const alerts = net.sent.filter((m) => /Son 24 saatte/.test(m.text));
+  assert.deepEqual(alerts.map((m) => String(m.chat_id)).sort(), ['7', '8']);
+  const plan = net.sent.filter((m) => /düzenli alım günün/.test(m.text));
+  assert.deepEqual(plan.map((m) => String(m.chat_id)), ['7']);
+
+  const idle = fakeNet();
+  assert.deepEqual(await runScheduled(PUB(), { fetch: idle.fetcher, now: NOW }), { skipped: 'no_users' });
+  assert.equal(idle.calls.length, 0);
+});
+
+test('tek kullanıcılı kip: /unut tanınmaz, başkasına yanıt verilmez', async () => {
+  const env = ENV();
+  const net = fakeNet();
+  assert.match(await handleMessage(env, msg('/unut'), { fetch: net.fetcher, now: NOW }), /tanımıyorum/);
+  assert.equal(await handleMessage(env, msg('/start', 99), { fetch: net.fetcher, now: NOW }), null);
+});
+
+test('site: tanıtım sayfası betiksizdir, düğme kipe göre değişir', async () => {
+  const ctx = { waitUntil: () => {} };
+  const shared = await worker.fetch(new Request('https://w.example/'), PUB({ OPERATOR_CONTACT: '<b>Ada</b>' }), ctx);
+  assert.equal(shared.status, 200);
+  assert.match(shared.headers.get('content-type'), /text\/html/);
+  assert.match(shared.headers.get('content-security-policy'), /default-src 'none'/);
+  const html = await shared.text();
+  assert.match(html, /href="https:\/\/t\.me\/ornek_bot"/);
+  assert.ok(!/<script/i.test(html));
+  assert.ok(html.includes('&lt;b&gt;Ada&lt;/b&gt;') && !html.includes('<b>Ada</b>'));
+  assert.ok(!html.includes('test-token'));
+
+  const single = await (await worker.fetch(new Request('https://w.example/'), ENV(), ctx)).text();
+  assert.match(single, /github\.com\/Ferhat-Yasinoglu\/kripto-asistan/);
+  assert.ok(!single.includes('t.me/'));
+  const bad = await (await worker.fetch(new Request('https://w.example/'), PUB({ BOT_USERNAME: 'x"onload=1' }), ctx)).text();
+  assert.ok(!bad.includes('onload=1'), 'geçersiz bot adı sayfaya yazılmaz');
 });

@@ -43,5 +43,10 @@ export function readConfig(env) {
     aiModel: env.AI_MODEL || 'claude-opus-5-5',
     hasTelegram: Boolean(env.TELEGRAM_BOT_TOKEN),
     hasAi: Boolean(env.ANTHROPIC_API_KEY),
+    // Ortak kip: bot /start yazan herkese hizmet verir; her kullanıcının kaydı ayrı tutulur.
+    publicMode: String(env.PUBLIC_MODE || '').toLowerCase() === 'true',
+    maxUsers: Math.round(num(env.MAX_USERS, 40, 1, 5000)),
+    botUsername: /^[A-Za-z0-9_]{5,32}$/.test(String(env.BOT_USERNAME || '').replace(/^@/, '')) ? String(env.BOT_USERNAME).replace(/^@/, '') : null,
+    operator: String(env.OPERATOR_CONTACT || '').slice(0, 300),
   };
 }
