@@ -98,7 +98,7 @@ Gerekenler: bir Cloudflare hesabı, Node.js 20+ ve Telegram.
 ## Veriler nereye gider
 
 - **Sende kalır:** Alım kayıtların, kendi Cloudflare hesabındaki KV deposunda durur.
-- **CoinGecko:** Yalnızca coin adı ve para birimi (fiyat sorgusu).
+- **CoinGecko, yanıt vermezse Kraken:** Yalnızca coin adı ve para birimi (fiyat sorgusu).
 - **Haber siteleri:** Yalnızca besleme adresine istek.
 - **Telegram:** Sana gönderilen mesajlar.
 - **Anthropic (yalnızca anahtar girdiysen):** Haber başlıkları, sorduğun soru ve tek satırlık özet (fiyat, alım sayısı,

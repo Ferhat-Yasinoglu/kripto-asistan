@@ -165,3 +165,29 @@ test('metinler: al-sat yönlendirmesi içermez', () => {
     }
   }
 });
+
+test('fiyat: CoinGecko yanıt vermezse Kraken mumlarına düşer', async () => {
+  const { fetchMarket, fetchPriceOn, parseCandles } = await import('../src/price.js');
+  const t0 = 1795000000 - (1795000000 % 3600);
+  const hourly = Array.from({ length: 200 }, (_, i) => [t0 + i * 3600, '0', '0', '0', String(i === 199 ? 110 : i === 175 ? 100 : i === 31 ? 88 : 50), '0', '0', 1]);
+  const parsed = parseCandles(hourly);
+  assert.equal(parsed.price, 110);
+  assert.ok(Math.abs(parsed.change24h - 10) < 1e-9);
+  assert.ok(Math.abs(parsed.change7d - 25) < 1e-9);
+  assert.equal(parseCandles([]), null);
+
+  const day = Date.UTC(2026, 10, 1) / 1000;
+  const calls = [];
+  const net = async (url) => {
+    calls.push(String(url));
+    if (String(url).includes('coingecko')) return new Response('', { status: 429 });
+    const rows = String(url).includes('interval=1440') ? [[day - 86400, '1', '1', '1', '70000', '1', '1', 1], [day, '1', '1', '1', '71000.5', '1', '1', 1]] : hourly;
+    return Response.json({ error: [], result: { XXBTZEUR: rows, last: 1 } });
+  };
+  const cfg = { coin: 'bitcoin', currency: 'eur' };
+  assert.equal((await fetchMarket({}, cfg, net)).price, 110);
+  assert.equal(await fetchPriceOn({}, cfg, '2026-11-01', net), 71000.5);
+  assert.equal(await fetchPriceOn({}, cfg, '2020-01-01', net), null);
+  assert.ok(calls.some((u) => u.includes('pair=XBTEUR&interval=60')));
+  assert.equal(await fetchMarket({}, { coin: 'bilinmeyen-coin', currency: 'eur' }, net), null, 'eşleşmeyen coin için yedek yok');
+});
