@@ -16,3 +16,5 @@ export const loadSeen = (kv) => get(kv, 'seen', []);
 export const saveSeen = (kv, ids) => put(kv, 'seen', ids.slice(-400));
 export const loadMeta = (kv) => get(kv, 'meta', {});
 export const saveMeta = (kv, value) => put(kv, 'meta', value);
+export const loadWebhook = (kv) => get(kv, 'webhook', null);
+export const saveWebhook = (kv, value) => put(kv, 'webhook', value);

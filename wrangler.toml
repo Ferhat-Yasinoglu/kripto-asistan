@@ -31,6 +31,5 @@ AI_MODEL = "claude-opus-5-5"    # yalnızca ANTHROPIC_API_KEY girilirse kullanı
 # Gizli değerler buraya YAZILMAZ / secrets never go in this file:
 #   npx wrangler secret put TELEGRAM_BOT_TOKEN
 #   npx wrangler secret put TELEGRAM_CHAT_ID
-#   npx wrangler secret put WEBHOOK_SECRET
 #   npx wrangler secret put ANTHROPIC_API_KEY     (isteğe bağlı / optional)
 #   npx wrangler secret put COINGECKO_API_KEY     (isteğe bağlı / optional)

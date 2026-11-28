@@ -155,21 +155,41 @@ test('worker: webhook gizli değeri, sağlık ve bilinmeyen yol', async () => {
   assert.equal((await worker.fetch(new Request('https://w.example/'), ENV(), ctx)).status, 404);
 });
 
-test('setup: webhook kendi adresine kurulur, gizli değer yanıta sızmaz', async () => {
+test('setup: gizli değeri Worker üretir, KV\'de saklar, yanıta sızdırmaz', async () => {
   const { setupWebhook } = await import('../src/telegram.js');
   const calls = [];
   const ok = async (url, init) => { calls.push({ url: String(url), body: JSON.parse(init.body) }); return Response.json({ ok: true }); };
-  const done = await setupWebhook(ENV(), 'https://w.example', ok);
+  let saved = null;
+  const store = { load: async () => saved, save: async (v) => { saved = v; } };
+  const done = await setupWebhook(ENV(), 'https://w.example', { fetcher: ok, now: 1_000_000, store });
   assert.deepEqual(done, { ok: true, status: 200, webhook: 'https://w.example/telegram' });
   assert.equal(calls[0].body.url, 'https://w.example/telegram');
-  assert.equal(calls[0].body.secret_token, 'secret-secret-secret');
-  assert.ok(!JSON.stringify(done).includes('test-token') && !JSON.stringify(done).includes('secret-secret'));
+  assert.match(calls[0].body.secret_token, /^[A-Za-z0-9_-]{40,}$/);
+  assert.equal(saved.secret, calls[0].body.secret_token);
+  assert.notEqual(saved.secret, 'secret-secret-secret');
+  assert.ok(!JSON.stringify(done).includes(saved.secret) && !JSON.stringify(done).includes('test-token'));
 
-  const missing = await setupWebhook(ENV({ TELEGRAM_BOT_TOKEN: '', WEBHOOK_SECRET: '' }), 'https://w.example', ok);
-  assert.deepEqual(missing.missing, ['TELEGRAM_BOT_TOKEN', 'WEBHOOK_SECRET']);
-  assert.equal((await setupWebhook(ENV({ WEBHOOK_SECRET: 'kisa' }), 'https://w.example', ok)).error, 'bad_webhook_secret');
-  assert.equal((await setupWebhook(ENV(), 'http://w.example', ok)).error, 'https_required');
-  const rejected = await setupWebhook(ENV(), 'https://w.example', async () => Response.json({ ok: false, description: 'Unauthorized' }));
+  assert.equal((await setupWebhook(ENV(), 'https://w.example', { fetcher: ok, now: 1_030_000, store })).error, 'too_soon');
+  const first = saved.secret;
+  assert.equal((await setupWebhook(ENV(), 'https://w.example', { fetcher: ok, now: 1_100_000, store })).ok, true);
+  assert.notEqual(saved.secret, first, 'her kurulum gizli değeri yeniler');
+
+  const fresh = { load: async () => null, save: async () => { throw new Error('kaydedilmemeli'); } };
+  assert.deepEqual((await setupWebhook(ENV({ TELEGRAM_BOT_TOKEN: '' }), 'https://w.example', { fetcher: ok, store: fresh })).missing, ['TELEGRAM_BOT_TOKEN']);
+  assert.equal((await setupWebhook(ENV(), 'https://w.example', { fetcher: ok })).error, 'missing_storage');
+  assert.equal((await setupWebhook(ENV(), 'http://w.example', { fetcher: ok, store: fresh })).error, 'https_required');
+  const rejected = await setupWebhook(ENV(), 'https://w.example', { fetcher: async () => Response.json({ ok: false, description: 'Unauthorized' }), store: fresh });
   assert.equal(rejected.error, 'telegram_rejected');
-  assert.equal(calls.length, 1, 'eksik ya da hatalı değerde Telegram çağrılmaz');
+  assert.equal(calls.length, 2, 'eksik ya da hatalı durumda Telegram çağrılmaz');
+});
+
+test('worker: /setup sonrası yalnızca üretilen gizli değer geçerlidir', async () => {
+  const ctx = { waitUntil: () => {} };
+  const env = ENV({ STATE: fakeKV({ webhook: { secret: 'uretilen-gizli-deger-0123456789', at: 1 } }) });
+  const post = (token) => worker.fetch(new Request('https://w.example/telegram', { method: 'POST', headers: { 'x-telegram-bot-api-secret-token': token }, body: '{}' }), env, ctx);
+  assert.equal((await post('secret-secret-secret')).status, 403, 'eski elle girilmiş değer artık geçmez');
+  assert.equal((await post('uretilen-gizli-deger-0123456789')).status, 200);
+  const health = await (await worker.fetch(new Request('https://w.example/health'), ENV({ WEBHOOK_SECRET: '', STATE: env.STATE }), ctx)).text();
+  assert.equal(JSON.parse(health).webhookSecret, true);
+  assert.ok(!health.includes('uretilen-gizli'));
 });

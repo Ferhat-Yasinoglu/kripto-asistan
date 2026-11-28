@@ -54,17 +54,17 @@ Gerekenler: bir Cloudflare hesabı, Node.js 20+ ve Telegram.
    npx wrangler kv namespace create STATE
    ```
 3. **Telegram botunu oluştur.** Telegram'da `@BotFather` ile konuş, `/newbot` yaz, verdiği token'ı sakla.
-4. **Gizli değerleri gir.** Bunlar hiçbir dosyaya yazılmaz.
+4. **Bot token'ını gir.** Hiçbir dosyaya yazılmaz.
    ```sh
    npx wrangler secret put TELEGRAM_BOT_TOKEN
-   npx wrangler secret put WEBHOOK_SECRET        # kendi uyduracağın 32+ karakter: harf, rakam, _ ve -
    ```
 5. **Yayına al.** Çıktıdaki adresi (`https://kripto-asistan.<hesap>.workers.dev`) not et.
    ```sh
    npm run deploy
    ```
 6. **Telegram'ı bağla.** Tarayıcıda `https://kripto-asistan.<hesap>.workers.dev/setup` adresini aç; `"ok":true` görmelisin.
-   Worker, webhook'u kayıtlı token ve gizli değerle kendi adresine kurar. (Komut satırından: `npm run webhook`.)
+   Worker, webhook için rastgele bir gizli değer üretir, KV'de saklar ve Telegram'a kendi adresini bildirir.
+   Adresi yeniden açmak gizli değeri yeniler.
 7. **Sohbet numaranı kaydet.** Botuna Telegram'dan `/start` yaz; sana bir numara söyler. Onu gir ve yeniden yayına al:
    ```sh
    npx wrangler secret put TELEGRAM_CHAT_ID
