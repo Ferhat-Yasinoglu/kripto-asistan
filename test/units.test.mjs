@@ -1,0 +1,167 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readConfig } from '../src/config.js';
+import { holdingEnd, isDate, localParts, addDays } from '../src/time.js';
+import { priceAlerts } from '../src/rules.js';
+import { addPurchase, removePurchase, summarize, withHolding, reminders } from '../src/plan.js';
+import { parseFeed, selectNews, decode } from '../src/news.js';
+import { parseCommand, parseAmount, safeEqual, chunk } from '../src/telegram.js';
+import { parseMarket } from '../src/price.js';
+import { strings } from '../src/i18n.js';
+
+const cfg = readConfig({});
+const H = 3600000;
+
+test('yapılandırma: varsayılanlar ve sınırlar', () => {
+  assert.equal(cfg.lang, 'tr');
+  assert.equal(cfg.dayThreshold, 7);
+  assert.equal(readConfig({ DAY_THRESHOLD: '0' }).dayThreshold, 1);
+  assert.equal(readConfig({ DAY_THRESHOLD: 'abc' }).dayThreshold, 7);
+  assert.equal(readConfig({ SAVINGS_PLAN_DAY: '31' }).savingsPlanDay, null);
+  assert.equal(readConfig({ SAVINGS_PLAN_DAY: '5' }).savingsPlanDay, 5);
+  assert.deepEqual(readConfig({ NEWS_FEEDS: 'http://x.example/a, https://y.example/b' }).feeds, ['https://y.example/b']);
+});
+
+test('tarih: bekleme süresi bir yıldan uzun olmalı', () => {
+  assert.equal(holdingEnd('2026-12-01', 1), '2027-12-02');
+  assert.equal(holdingEnd('2024-02-29', 1), '2025-03-01');
+  assert.equal(holdingEnd('2026-12-31', 1), '2028-01-01');
+  assert.ok(isDate('2026-02-28'));
+  assert.ok(!isDate('2026-02-30'));
+  assert.ok(!isDate('01.12.2026'));
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+});
+
+test('tarih: yerel saat dilimi', () => {
+  const p = localParts(new Date('2026-11-29T23:30:00Z'), 'Europe/Berlin');
+  assert.deepEqual(p, { date: '2026-11-30', day: 30, hour: 0, weekday: 1 });
+});
+
+test('fiyat uyarısı: eşik, bekleme ve yön değişimi', () => {
+  const calm = priceAlerts({ change24h: 3, change7d: 5 }, cfg, {}, 0);
+  assert.equal(calm.alerts.length, 0);
+
+  const drop = priceAlerts({ change24h: -9, change7d: -5 }, cfg, {}, 1000);
+  assert.deepEqual(drop.alerts, [{ window: 'day', change: -9, direction: 'down' }]);
+
+  const again = priceAlerts({ change24h: -10, change7d: -5 }, cfg, drop.cooldowns, 1000 + 5 * H);
+  assert.equal(again.alerts.length, 0, 'aynı yön 24 saat içinde yinelenmez');
+
+  const later = priceAlerts({ change24h: -10, change7d: -5 }, cfg, drop.cooldowns, 1000 + 25 * H);
+  assert.equal(later.alerts.length, 1);
+
+  const flip = priceAlerts({ change24h: 8, change7d: 0 }, cfg, drop.cooldowns, 1000 + 2 * H);
+  assert.equal(flip.alerts[0].direction, 'up', 'yön değişince hemen bildirilir');
+
+  const both = priceAlerts({ change24h: -8, change7d: -20 }, cfg, {}, 0);
+  assert.deepEqual(both.alerts.map((a) => a.window), ['day', 'week']);
+  assert.equal(priceAlerts({ change24h: null, change7d: undefined }, cfg, {}, 0).alerts.length, 0);
+});
+
+test('plan: alım ekleme, özet, silme', () => {
+  let list = addPurchase([], { date: '2026-12-15', amount: 50, price: 100000 });
+  list = addPurchase(list, { date: '2026-12-01', amount: 50, price: 50000 });
+  assert.deepEqual(list.map((p) => p.date), ['2026-12-01', '2026-12-15']);
+  const s = summarize(list, 75000);
+  assert.equal(s.invested, 100);
+  assert.ok(Math.abs(s.qty - 0.0015) < 1e-12);
+  assert.ok(Math.abs(s.avgPrice - 66666.6667) < 0.01);
+  assert.ok(Math.abs(s.value - 112.5) < 1e-9);
+  assert.ok(Math.abs(s.pnlPct - 12.5) < 1e-9);
+  assert.equal(summarize([], 75000).avgPrice, null);
+  assert.equal(summarize(list, null).value, null);
+  assert.equal(removePurchase(list, 3), null);
+  assert.equal(removePurchase(list, 0), null);
+  assert.equal(removePurchase(list, 1).length, 1);
+});
+
+test('plan: bekleme süresi ve hatırlatmalar', () => {
+  const list = addPurchase([], { date: '2026-12-01', amount: 50, price: 80000 });
+  const [row] = withHolding(list, 1, '2027-11-25');
+  assert.equal(row.freeFrom, '2027-12-02');
+  assert.equal(row.daysLeft, 7);
+  assert.equal(withHolding(list, 0, '2027-11-25')[0].freeFrom, null);
+
+  const c = { ...cfg, savingsPlanDay: 5 };
+  const keys = (date) => reminders(list, c, { date, day: Number(date.slice(8)) }).map((r) => r.key);
+  assert.deepEqual(keys('2027-11-25'), ['holdSoon']);
+  assert.deepEqual(keys('2027-12-02'), ['holdDone']);
+  assert.deepEqual(keys('2027-01-05'), ['planToday']);
+  assert.deepEqual(keys('2027-01-03'), ['planSoon']);
+  assert.deepEqual(keys('2027-01-10'), ['yearStatement']);
+  assert.deepEqual(keys('2027-03-15'), []);
+  assert.deepEqual(reminders(list, { ...c, holdingYears: 0 }, { date: '2027-12-02', day: 2 }), []);
+});
+
+test('haber: RSS ve Atom ayrıştırma', () => {
+  const rss = '<rss><channel><item><title><![CDATA[Bitcoin &amp; <b>Steuer</b>]]></title><link>https://a.example/1</link><guid>g1</guid><pubDate>Mon, 23 Nov 2026 10:00:00 GMT</pubDate></item><item><title>Kötü bağlantı</title><link>javascript:alert(1)</link></item><item><title></title><link>https://a.example/2</link></item></channel></rss>';
+  const items = parseFeed(rss, 'a.example');
+  assert.equal(items.length, 1);
+  assert.deepEqual(items[0], { id: 'g1', title: 'Bitcoin & Steuer', link: 'https://a.example/1', at: Date.parse('2026-11-23T10:00:00Z'), source: 'a.example' });
+
+  const atom = '<feed><entry><title>Atom &#39;başlık&#39;</title><link href="https://b.example/x"/><id>tag:1</id><updated>2026-11-23T10:00:00Z</updated></entry></feed>';
+  assert.equal(parseFeed(atom, 'b')[0].title, "Atom 'başlık'");
+  assert.equal(parseFeed(atom, 'b')[0].link, 'https://b.example/x');
+  assert.deepEqual(parseFeed('bozuk', 'x'), []);
+  assert.equal(decode('<script>x</script>&lt;b&gt;'), 'x<b>');
+});
+
+test('haber: seçim, görülenler, yaş ve izlenen kelimeler', () => {
+  const now = Date.parse('2026-11-28T08:00:00Z');
+  const day = 86400000;
+  const items = [
+    { id: '1', title: 'Markt ruhig', link: 'https://x/1', at: now - day, source: 's' },
+    { id: '2', title: 'Haltefrist soll fallen', link: 'https://x/2', at: now - 2 * day, source: 's' },
+    { id: '3', title: 'Alt haber', link: 'https://x/3', at: now - 30 * day, source: 's' },
+    { id: '4', title: 'Zaten görüldü', link: 'https://x/4', at: now - day, source: 's' },
+    { id: '5', title: 'markt ruhig', link: 'https://x/5', at: now - day, source: 't' },
+  ];
+  const picked = selectNews(items, ['4'], cfg, now);
+  assert.deepEqual(picked.all.map((i) => i.id), ['1', '2']);
+  assert.deepEqual(picked.watched.map((i) => i.id), ['2']);
+  assert.deepEqual(picked.top.map((i) => i.id), ['2', '1'], 'izlenen kelime öne alınır');
+});
+
+test('telegram: komut ayrıştırma', () => {
+  assert.deepEqual(parseCommand('/alim 50 2026-12-01'), { name: 'buy', args: ['50', '2026-12-01'], rest: '50 2026-12-01', isStart: false });
+  assert.equal(parseCommand('/ALIM@BenimBotum 50').name, 'buy');
+  assert.equal(parseCommand('/alım 50').name, 'buy');
+  assert.equal(parseCommand('/yardım').name, 'help');
+  assert.equal(parseCommand('/start').isStart, true);
+  assert.equal(parseCommand('/bilinmeyen').name, 'unknown');
+  assert.deepEqual(parseCommand('Haltefrist ne demek?'), { name: 'ask', args: [], rest: 'Haltefrist ne demek?' });
+  assert.equal(parseCommand('   '), null);
+  assert.equal(parseAmount('50,5'), 50.5);
+  assert.equal(parseAmount('-5'), null);
+  assert.equal(parseAmount('abc'), null);
+});
+
+test('telegram: gizli değer karşılaştırma ve uzun mesaj bölme', () => {
+  assert.ok(safeEqual('abc', 'abc'));
+  assert.ok(!safeEqual('abc', 'abd'));
+  assert.ok(!safeEqual('abc', 'abcd'));
+  assert.ok(!safeEqual(null, 'abc'));
+  assert.ok(!safeEqual('', 'abc'));
+  const parts = chunk(Array.from({ length: 300 }, (_, i) => `satır ${i} ${'x'.repeat(30)}`).join('\n'));
+  assert.ok(parts.length > 1);
+  assert.ok(parts.every((p) => p.length <= 4000));
+});
+
+test('fiyat: API yanıtı ayrıştırma', () => {
+  assert.equal(parseMarket([]), null);
+  assert.equal(parseMarket({ error: 'x' }), null);
+  assert.deepEqual(parseMarket([{ current_price: 1, price_change_percentage_24h: 2 }]), { price: 1, change24h: 2, change7d: null, ath: null, fromAth: null });
+});
+
+test('i18n: iki dilde aynı anahtarlar', () => {
+  assert.deepEqual(Object.keys(strings('en')).sort(), Object.keys(strings('tr')).sort());
+});
+
+test('metinler: al-sat yönlendirmesi içermez', () => {
+  for (const lang of ['tr', 'en']) {
+    const text = JSON.stringify(strings(lang), (k, v) => (typeof v === 'function' ? v({}, {}) : v)).toLowerCase();
+    for (const phrase of ['şimdi al', 'hemen al', 'hemen sat', 'buy now', 'sell now', 'garanti', 'guaranteed']) {
+      assert.ok(!text.includes(phrase), `${lang}: "${phrase}"`);
+    }
+  }
+});

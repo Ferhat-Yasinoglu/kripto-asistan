@@ -1,0 +1,36 @@
+name = "kripto-asistan"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Saatte bir çalışır / runs hourly.
+[triggers]
+crons = ["17 * * * *"]
+
+# `npx wrangler kv namespace create STATE` çıktısındaki id'yi buraya yaz.
+# Paste the id printed by `npx wrangler kv namespace create STATE`.
+[[kv_namespaces]]
+binding = "STATE"
+id = "REPLACE_WITH_YOUR_KV_ID"
+
+[vars]
+LANGUAGE = "tr"                 # tr | en
+TIMEZONE = "Europe/Berlin"
+COIN = "bitcoin"                # CoinGecko id
+CURRENCY = "eur"
+DAY_THRESHOLD = "7"             # 24 saatte ±% kaç oynarsa uyarsın
+WEEK_THRESHOLD = "15"           # 7 günde ±% kaç oynarsa uyarsın
+DIGEST_HOUR = "8"               # günlük kontrol saati (yerel saat)
+WEEKLY_DIGEST_DAY = "1"         # haftalık haber özeti günü: 1=Pazartesi … 7=Pazar, 0=kapalı
+SAVINGS_PLAN_DAY = ""           # Sparplan günü (1-28); boş = hatırlatma yok
+HOLDING_PERIOD_YEARS = "1"      # vergisiz satış için bekleme süresi; 0 = izleme
+AI_MODEL = "claude-opus-5-5"    # yalnızca ANTHROPIC_API_KEY girilirse kullanılır
+# NEWS_FEEDS = "https://…/rss,https://…/feed"     # boşsa varsayılan liste
+# WATCH_KEYWORDS = "haltefrist,steuer,bafin"      # boşsa varsayılan liste
+
+# Gizli değerler buraya YAZILMAZ / secrets never go in this file:
+#   npx wrangler secret put TELEGRAM_BOT_TOKEN
+#   npx wrangler secret put TELEGRAM_CHAT_ID
+#   npx wrangler secret put WEBHOOK_SECRET
+#   npx wrangler secret put ANTHROPIC_API_KEY     (isteğe bağlı / optional)
+#   npx wrangler secret put COINGECKO_API_KEY     (isteğe bağlı / optional)
