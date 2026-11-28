@@ -97,6 +97,8 @@ yeter. Bilgisayar gerekmez; adımların hepsi telefonun tarayıcısından yapıl
 5. **Telegram'ı bağla.** Tarayıcıda `https://kripto-asistan.<hesap>.workers.dev/setup` adresini aç (adres Worker sayfasında
    yazar); `"ok":true` görmelisin. Worker, webhook için rastgele bir gizli değer üretir, KV'de saklar ve Telegram'a kendi
    adresini bildirir. Adresi yeniden açmak gizli değeri yeniler.
+   Aynı adım botun Telegram profilini de doldurur: açıklama, kısa açıklama ve komut menüsü dört dilde yazılır
+   (yanıtta `"profile":{"ok":true…}`). Botun adı ve resmi BotFather'dan ayarlanır.
 6. **Sahiplen.** Botuna Telegram'dan `/start` yaz. İlk `/start` yazan sohbet botun sahibi olur; bot bundan sonra yalnızca
    o sohbete yanıt verir. Bu yüzden 5. adımdan hemen sonra yap.
 
@@ -187,7 +189,7 @@ Telegram'dan gelen mesajlar `/telegram` adresine düşer ve gizli bir başlıkla
 | --- | --- |
 | `GET /` | Tanıtım sayfası (betiksiz, dış kaynaksız) |
 | `GET /health` | Kurulum durumu; gizli değer içermez |
-| `GET /setup` | Telegram webhook'unu bu Worker'a bağlar |
+| `GET /setup` | Telegram webhook'unu bu Worker'a bağlar; botun açıklamasını ve komut menüsünü yazar |
 | `POST /telegram` | Telegram webhook'u |
 
 | Dosya | İçeriği |
@@ -200,6 +202,7 @@ Telegram'dan gelen mesajlar `/telegram` adresine düşer ve gizli bir başlıkla
 | `src/news.js` | RSS/Atom okuma ve haber seçimi |
 | `src/ai.js` | İsteğe bağlı yapay zekâ özeti |
 | `src/telegram.js`, `src/setup.js` | Telegram API, webhook kurulumu, sahiplik |
+| `src/profile.js` | Botun Telegram profili: açıklama ve komut menüsü, dört dilde |
 | `src/site.js` | Tanıtım sayfası |
 | `src/i18n.js`, `src/config.js`, `src/state.js`, `src/time.js` | Metinler, ayarlar, KV, tarih yardımcıları |
 

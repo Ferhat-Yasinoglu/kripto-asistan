@@ -3,7 +3,8 @@
 //   POST /telegram → Telegram webhook'u (gizli başlıkla doğrulanır)
 //   GET / → tanıtım sayfası (tarayıcının dilinde); /tr /de /en /fa → o dilde
 //   GET /health → kurulum durumu (gizli değer içermez)
-//   GET /setup → Telegram webhook'unu bu Worker'a bağlar; gizli değeri kendisi üretir ve KV'de saklar
+//   GET /setup → Telegram webhook'unu bu Worker'a bağlar (gizli değeri kendisi üretir, KV'de saklar)
+//                ve botun profilini (açıklama, komut menüsü) dört dilde yazar
 
 import { readConfig } from './config.js';
 import { runScheduled, handleMessage } from './app.js';
@@ -11,6 +12,7 @@ import { safeEqual, setupWebhook } from './telegram.js';
 import { loadWebhook, saveWebhook } from './state.js';
 import { ownerChat } from './setup.js';
 import { landingPage, preferredLang } from './site.js';
+import { setupProfile } from './profile.js';
 import { loadMarket } from './state.js';
 import { LANGS } from './i18n.js';
 
@@ -62,6 +64,8 @@ export default {
     if (request.method === 'GET' && url.pathname === '/setup') {
       const store = env.STATE ? { load: () => loadWebhook(env.STATE), save: (v) => saveWebhook(env.STATE, v) } : null;
       const { status, ...result } = await setupWebhook(env, url.origin, { store });
+      // Webhook kurulduysa botun profili de (açıklama, kısa açıklama, komut menüsü) dört dilde yazılır.
+      if (result.ok) result.profile = await setupProfile(env, readConfig(env), url.origin).catch(() => ({ ok: false, done: 0, total: 0 }));
       return json(result, status);
     }
 

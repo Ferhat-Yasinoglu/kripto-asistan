@@ -442,3 +442,38 @@ test('coinler: eski kayıtlar ana coine sayılır; COINS ve eski COIN ayarı', a
   assert.match(status, /<b>BTC<\/b> 0,002000 BTC · yatırılan €100 · ort\. €50\.000 · değeri €160/);
   assert.ok(!status.includes('Toplam'), 'tek coin varken toplam satırı yok');
 });
+
+test('profil: /setup botun açıklamasını ve komut menüsünü dört dilde yazar', async () => {
+  const { profileFor, setupProfile } = await import('../src/profile.js');
+  const { readConfig } = await import('../src/config.js');
+  const { parseCommand } = await import('../src/telegram.js');
+  const pub = readConfig({ PUBLIC_MODE: 'true' });
+  for (const lang of ['tr', 'en', 'de', 'fa']) {
+    const p = profileFor(lang, pub, 'kripto-asistan.example.com');
+    assert.ok(p.description.length <= 512, `${lang} açıklama`);
+    assert.ok(p.short.length <= 120 && p.short.endsWith('kripto-asistan.example.com'), `${lang} kısa açıklama`);
+    for (const c of p.commands) {
+      assert.match(c.command, /^[a-z0-9_]{1,32}$/, `${lang} /${c.command}`);
+      assert.ok(c.description.length >= 1 && c.description.length <= 256);
+      assert.notEqual(parseCommand(`/${c.command}`).name, 'unknown', `${lang} /${c.command} botta tanımlı`);
+    }
+    assert.ok(p.commands.some((c) => parseCommand(`/${c.command}`).name === 'forget'), 'ortak kipte /unut menüde');
+    assert.ok(!p.commands.some((c) => parseCommand(`/${c.command}`).name === 'ask'), 'ortak kipte /sor menüde değil');
+  }
+  assert.equal(profileFor('tr', pub, 'x'.repeat(200)).short.length <= 120, true, 'adres sığmazsa eklenmez');
+  const single = profileFor('tr', readConfig({ ANTHROPIC_API_KEY: 'k' }), '');
+  assert.ok(single.commands.some((c) => c.command === 'sor') && !single.commands.some((c) => c.command === 'unut'));
+
+  const calls = [];
+  const fetcher = async (url, init) => { calls.push({ method: String(url).split('/').pop(), body: JSON.parse(init.body) }); return Response.json({ ok: true }); };
+  const out = await setupProfile(ENV(), pub, 'https://kripto-asistan.example.com', fetcher);
+  assert.deepEqual(out, { ok: true, done: 15, total: 15 });
+  assert.deepEqual([...new Set(calls.map((c) => c.body.language_code))], [undefined, 'tr', 'en', 'de', 'fa']);
+  assert.match(calls.find((c) => c.method === 'setMyDescription' && c.body.language_code === 'de').body.description, /Ein ruhiger Wächter/);
+  assert.match(calls.find((c) => c.method === 'setMyShortDescription' && c.body.language_code === 'fa').body.short_description, /kripto-asistan\.example\.com$/);
+  assert.ok(calls.every((c) => !JSON.stringify(c.body).includes('test-token')));
+
+  const failing = await setupProfile(ENV(), pub, 'https://x.example', async () => Response.json({ ok: false, description: 'nope' }));
+  assert.deepEqual(failing, { ok: false, done: 0, total: 15 });
+  assert.deepEqual(await setupProfile(ENV({ TELEGRAM_BOT_TOKEN: '' }), pub, 'https://x.example', fetcher), { ok: false, done: 0, total: 0 });
+});

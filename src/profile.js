@@ -1,0 +1,72 @@
+// Botun Telegram profili: açıklama, kısa açıklama ve komut menüsü, dört dilde.
+// /setup bunu webhook'la birlikte kurar; kullanıcı Telegram'ı hangi dilde kullanıyorsa o dildeki metni görür.
+// Botun adı ve resmi buradan değiştirilmez (ad değişikliği Telegram'da sıkı sınırlıdır; BotFather'dan yapılır).
+
+import { LANGS } from './i18n.js';
+
+// Sınırlar: açıklama 512, kısa açıklama 120 karakter; komut adı küçük Latin harf, açıklaması 256 karakter.
+const TEXT = {
+  tr: {
+    description: 'Bitcoin ve büyük coinleri biriktirenler için sakin bir nöbetçi.\n\n• Fiyat sert oynarsa haber verir\n• Vergi, yasa ve borsa haberlerini gönderir\n• Alım gününü ve bekleme süresini hatırlatır\n• Birikiminin özetini çıkarır\n\nAl-sat önerisi vermez, borsaya bağlanmaz, şifre istemez. Bilgi amaçlıdır; yatırım tavsiyesi değildir.',
+    short: 'Fiyat, haber ve plan nöbetçisi. Al-sat önerisi vermez.',
+    commands: [['durum', 'Fiyatlar ve birikiminin özeti'], ['alim', 'Alım kaydet: /alim 50 ya da /alim 50 eth'], ['alimlar', 'Alımların ve bekleme süreleri'], ['sil', 'Bir alımı sil: /sil 2'], ['plan', 'Düzenli alım günü: /plan 3'], ['haber', 'Son haberler'], ['dil', 'Dil seç: tr, de, en, fa'], ['yardim', 'Komut listesi']],
+    forget: ['unut', 'Bütün kayıtlarını sil'],
+    ask: ['sor', 'Bir şeyi sade dille açıklat'],
+  },
+  en: {
+    description: 'A calm watchdog for people who save in Bitcoin and other large coins.\n\n• Tells you when the price moves sharply\n• Sends tax, regulation and exchange headlines\n• Reminds you of your purchase day and holding period\n• Summarises your savings\n\nNo buy or sell calls, no exchange connection, no passwords. For information only; not investment advice.',
+    short: 'Price, news and plan watchdog. Never says buy or sell.',
+    commands: [['status', 'Prices and your savings summary'], ['buy', 'Log a purchase: /buy 50 or /buy 50 eth'], ['buys', 'Your purchases and holding periods'], ['delete', 'Delete a purchase: /delete 2'], ['plan', 'Regular purchase day: /plan 3'], ['news', 'Latest news'], ['lang', 'Choose a language: tr, de, en, fa'], ['help', 'List of commands']],
+    forget: ['forget', 'Delete everything stored about you'],
+    ask: ['ask', 'Get a plain-language explanation'],
+  },
+  de: {
+    description: 'Ein ruhiger Wächter für alle, die in Bitcoin und anderen großen Coins sparen.\n\n• Meldet sich bei starken Kursbewegungen\n• Schickt Schlagzeilen zu Steuern, Regulierung und Börsen\n• Erinnert an Spartag und Haltefrist\n• Fasst deine Ersparnisse zusammen\n\nKeine Kauf- oder Verkaufstipps, keine Börsenanbindung, keine Passwörter. Nur zur Information; keine Anlageberatung.',
+    short: 'Wächter für Kurs, Nachrichten und Sparplan. Keine Kauf- oder Verkaufstipps.',
+    commands: [['status', 'Kurse und Übersicht deiner Ersparnisse'], ['kauf', 'Kauf eintragen: /kauf 50 oder /kauf 50 eth'], ['kaeufe', 'Deine Käufe und Haltefristen'], ['loeschen', 'Einen Kauf löschen: /loeschen 2'], ['plan', 'Spartag: /plan 3'], ['nachrichten', 'Aktuelle Nachrichten'], ['sprache', 'Sprache wählen: tr, de, en, fa'], ['hilfe', 'Liste der Befehle']],
+    forget: ['vergessen', 'Alles über dich Gespeicherte löschen'],
+    ask: ['frage', 'Etwas einfach erklären lassen'],
+  },
+  fa: {
+    description: 'نگهبانی آرام برای کسانی که بیت‌کوین و کوین‌های بزرگ پس‌انداز می‌کنند.\n\n• حرکت شدید قیمت را خبر می‌دهد\n• خبرهای مالیات، قانون و صرافی‌ها را می‌فرستد\n• روز خرید و مدت نگهداری را یادآوری می‌کند\n• خلاصهٔ پس‌انداز شما را نشان می‌دهد\n\nتوصیهٔ خرید یا فروش نمی‌کند، به صرافی وصل نمی‌شود و گذرواژه نمی‌خواهد. فقط برای آگاهی است؛ توصیهٔ سرمایه‌گذاری نیست.',
+    short: 'نگهبان قیمت، خبر و برنامه. توصیهٔ خرید و فروش نمی‌کند.',
+    commands: [['status', 'قیمت‌ها و خلاصهٔ پس‌انداز شما'], ['buy', 'ثبت خرید: /buy 50 یا /buy 50 eth'], ['buys', 'خریدها و مدت نگهداری'], ['delete', 'حذف یک خرید: /delete 2'], ['plan', 'روز خرید منظم: /plan 3'], ['news', 'تازه‌ترین خبرها'], ['lang', 'انتخاب زبان: tr، de، en، fa'], ['help', 'فهرست دستورها']],
+    forget: ['forget', 'پاک‌کردن همهٔ اطلاعات شما'],
+    ask: ['ask', 'توضیح ساده'],
+  },
+};
+
+// Bir dil için Telegram'a gidecek üç istek gövdesi. site: kısa açıklamanın sonuna eklenen adres (sığarsa).
+export function profileFor(lang, cfg, site) {
+  const t = TEXT[lang] || TEXT.tr;
+  const commands = [...t.commands];
+  if (cfg.publicMode) commands.splice(commands.length - 1, 0, t.forget);
+  else if (cfg.hasAi) commands.splice(commands.length - 1, 0, t.ask);
+  const withSite = site ? `${t.short} ${site}` : t.short;
+  return {
+    description: t.description,
+    short: withSite.length <= 120 ? withSite : t.short,
+    commands: commands.map(([command, description]) => ({ command, description })),
+  };
+}
+
+// Varsayılan (dil kodu olmadan) kurulumun dilidir; ayrıca dört dilin her biri kendi koduyla kaydedilir.
+// Dönen: başarılı istek sayısı ve toplam; hata ayrıntısı dışarı verilmez.
+export async function setupProfile(env, cfg, origin, fetcher = fetch) {
+  if (!env.TELEGRAM_BOT_TOKEN) return { ok: false, done: 0, total: 0 };
+  const site = String(origin || '').replace(/^https:\/\//, '');
+  const api = (method, body) => fetcher(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  }).then(async (res) => (await res.json().catch(() => ({}))).ok === true).catch(() => false);
+  const calls = [];
+  for (const code of ['', ...LANGS]) {
+    const p = profileFor(code || cfg.lang, cfg, site);
+    const scope = code ? { language_code: code } : {};
+    calls.push(api('setMyDescription', { description: p.description, ...scope }));
+    calls.push(api('setMyShortDescription', { short_description: p.short, ...scope }));
+    calls.push(api('setMyCommands', { commands: p.commands, ...scope }));
+  }
+  const results = await Promise.all(calls);
+  const done = results.filter(Boolean).length;
+  return { ok: done === results.length, done, total: results.length };
+}
