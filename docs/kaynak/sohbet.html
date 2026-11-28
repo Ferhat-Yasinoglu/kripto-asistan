@@ -1,0 +1,48 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>Kripto Asistan örnek mesajlar</title><style>
+:root{--void:#040405;--hull:#0a0a0c;--deck:#111013;--bezel:#1a1712;--rule:#2e281b;--graticule:rgba(212,168,64,.07);--gold-lo:#8c6a1e;--gold:#d4a840;--gold-hi:#ffd36e;--foam:#f7f0df;--mist:#bfb293;--mist-dim:#8a7e64;--ember:#ff7a45;--serif:ui-serif,"New York","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--void);color:var(--foam);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;position:relative;isolation:isolate;overflow:hidden}
+body::after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(to right,var(--graticule) 1px,transparent 1px),linear-gradient(to bottom,var(--graticule) 1px,transparent 1px);background-size:48px 48px}
+body::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(52rem 26rem at 22% -6rem,rgba(212,168,64,.16),transparent 70%)}
+.kicker{font:13px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:0}
+.panel{position:relative;background:var(--deck);border:1px solid var(--rule);border-radius:20px;box-shadow:0 24px 64px -28px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,228,160,.06)}
+.panel::before{--b:12px;--c:var(--gold);content:"";position:absolute;inset:-1px;pointer-events:none;background:linear-gradient(var(--c),var(--c)) top left/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) top left/1px var(--b) no-repeat,linear-gradient(var(--c),var(--c)) top right/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) top right/1px var(--b) no-repeat,linear-gradient(var(--c),var(--c)) bottom left/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) bottom left/1px var(--b) no-repeat,linear-gradient(var(--c),var(--c)) bottom right/var(--b) 1px no-repeat,linear-gradient(var(--c),var(--c)) bottom right/1px var(--b) no-repeat}
+.chat{display:flex;flex-direction:column;gap:10px;padding:18px}
+.chat .head{display:flex;align-items:center;gap:10px;padding:0 0 14px;border-bottom:1px solid var(--rule);font:13px/1 var(--mono);color:var(--mist);letter-spacing:.04em}
+.chat .head i{width:12px;height:12px;border-radius:50%;background:var(--gold)}
+.b{white-space:pre-wrap;max-width:86%;padding:10px 14px;border-radius:14px;border:1px solid var(--rule);background:var(--bezel);color:var(--foam);font-size:15px;line-height:1.45}
+.b b{font-weight:650}.b code{font:14px var(--mono);color:var(--gold-hi)}.b i{color:var(--mist)}
+.u{align-self:flex-end;background:rgba(212,168,64,.16);border-color:var(--gold-lo);color:var(--gold-hi);font:14px/1.45 var(--mono)}
+
+body{width:1280px;padding:48px 64px 40px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start;margin-top:22px}
+h2{font:500 44px/1.04 var(--serif);letter-spacing:-.02em;margin:10px 0 0}
+.cap{margin:22px 0 0;color:var(--mist-dim);font-size:14px}
+.lab{font:12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-lo);margin:4px 0 2px}
+</style><body>
+<p class="kicker">Örnek mesajlar</p><h2>Telegram'da böyle görünür.</h2>
+<div class="grid">
+<div class="panel chat"><div class="head"><i></i>Kendiliğinden gelenler</div>
+<p class="lab">Fiyat sert oynayınca</p><div class="b">📉 <b>Son 24 saatte −%8,2</b> düştü.
+bitcoin: €78.400
+
+Planın düzenli alımsa bir şey yapman gerekmiyor: düşüşte aynı parayla daha fazla, yükselişte daha az alırsın.</div>
+<p class="lab">Alım gününden iki gün önce</p><div class="b">🗓 Düzenli alım günün iki gün sonra. Hesabına para aktarman gerekiyorsa şimdi tam zamanı.</div>
+<p class="lab">Bekleme süresi dolunca</p><div class="b">✅ 2025-12-03 tarihli alımın (0,000611 BTC) bekleme süresi bugün doldu.</div>
+</div>
+<div class="panel chat"><div class="head"><i></i>Sen yazınca</div>
+<div class="b u">/alim 50</div><div class="b">Kaydedildi: 2026-12-03 — €50,00 → 0,000638 BTC
+Bekleme süresi 2027-12-04 tarihinde doluyor.</div>
+<div class="b u">/durum</div><div class="b"><b>bitcoin</b>: €78.400
+24 saat: −%8,2   7 gün: −%11,4
+Zirveden uzaklık: −%27,3
+
+<b>Birikimin</b> (3 alım)
+Yatırdığın: €150
+Elindeki: 0,001842 BTC
+Ortalama maliyet: €81.433
+Bugünkü değeri: €144 (−%3,7)</div>
+<div class="b u">/plan 3</div><div class="b">Düzenli alım günün: her ayın 3. günü. İki gün önce ve o gün hatırlatacağım.</div>
+</div></div>
+<p class="cap">Metinler botun gerçek mesajlarıdır; rakamlar ve tarihler örnektir.</p>
+</body></html>

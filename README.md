@@ -3,10 +3,10 @@
 Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nöbetçi. Fiyatı, haberleri ve senin planını izler;
 önemli bir şey olduğunda haber verir. **Al-sat önerisi vermez, fiyat tahmini yapmaz.**
 
-![Kripto Asistan tanıtım sayfası: siyah zemin üzerinde altın başlık «Sakin bir nöbetçi», «Telegram'da aç» düğmesi ve dört özellik kartı](docs/tanitim.png)
+![Kripto Asistan: «Sakin bir nöbetçi. Sen biriktir; o izlesin, gerektiğinde haber versin.» Yanında örnek bir Telegram sohbeti: fiyat uyarısı, plan hatırlatması ve /alim 50 komutu](docs/kapak.png)
 
-**İçindekiler:** [Ne yapar](#ne-yapar) · [Ne yapmaz](#ne-yapmaz) · [Komutlar](#komutlar) · [Kurulum](#kurulum) ·
-[Ortak kip](#ortak-kip-isteğe-bağlı) · [Ayarlar](#ayarlar) · [Veriler nereye gider](#veriler-nereye-gider) ·
+**İçindekiler:** [Örnek mesajlar](#örnek-mesajlar) · [Kimin için](#kimin-için) · [Ne yapar](#ne-yapar) · [Ne yapmaz](#ne-yapmaz) · [Komutlar](#komutlar) · [Kurulum](#kurulum) ·
+[Ortak kip](#ortak-kip-isteğe-bağlı) · [Tanıtım sayfası](#tanıtım-sayfası) · [Ayarlar](#ayarlar) · [Veriler nereye gider](#veriler-nereye-gider) ·
 [Nasıl çalışır](#nasıl-çalışır) · [Geliştirme](#geliştirme) · [English](#english) · [Lisans](#lisans--license)
 
 | | |
@@ -17,6 +17,18 @@ Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nö
 | **Kurulum** | Bilgisayarsız, telefonun tarayıcısından altı adım |
 | **Diller** | Türkçe ve İngilizce |
 | **Lisans** | MIT |
+
+## Örnek mesajlar
+
+![Solda kendiliğinden gelen mesajlar: fiyat düşüşü uyarısı, alım gününden iki gün önce hatırlatma, bekleme süresi doldu bildirimi. Sağda komutlar ve yanıtları: /alim 50, /durum, /plan 3](docs/sohbet.png)
+
+Sakin günlerde hiçbir şey gelmez. Asistan yalnızca fiyat belirlediğin eşiği aştığında, izlediğin bir konu haberlere
+düştüğünde ya da planında bir tarih geldiğinde yazar.
+
+## Kimin için
+
+- **Uygun:** Her ay sabit bir tutarla Bitcoin alıp yıllarca tutmayı planlayan, fiyatı her gün izlemek istemeyen biri.
+- **Uygun değil:** Al-sat yapan, sinyal ya da fiyat tahmini arayan biri. Bu araç bilerek bunları yapmaz.
 
 ## Ne yapar
 
@@ -100,6 +112,13 @@ tanıtım sayfası gösterir. İkisi de Cloudflare panosundan düz değişken ol
 - Botu işleten kişi başkalarının verisini tutmuş olur. Bulunduğun ülkede bunun gerektirdiği bilgilendirmeleri
   (örneğin Almanya'da Impressum ve Datenschutzerklärung) kendin sağlamalısın; `OPERATOR_CONTACT` sayfada gösterilir.
 
+## Tanıtım sayfası
+
+Worker'ın ana adresi (`https://…workers.dev/`) aracı anlatan tek sayfalık bir tanıtım gösterir: betik, izleme kodu ya da
+dış kaynak içermez. Ortak kipte düğme botu, tek kullanıcılı kipte bu depoyu açar.
+
+![Tanıtım sayfası: siyah zemin, altın başlık, «Telegram'da aç» düğmesi, dört özellik kartı, «ne yapmaz» ve «hangi veriyi saklar» listeleri](docs/tanitim.png)
+
 ## Ayarlar
 
 `wrangler.toml` içindeki `[vars]` bölümünden ya da Cloudflare panosundan (Worker → Settings → Variables and Secrets)
@@ -169,6 +188,9 @@ npm test                      # ağ gerektirmez
 npx wrangler deploy --dry-run # paket kontrolü
 npm run dev                   # yerelde; zamanlanmış işi denemek için: curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"
 ```
+
+README görselleri `docs/kaynak/` altındaki HTML dosyalarının ekran görüntüleridir; örnek mesajlar botun kendi
+metinlerinden üretilir.
 
 Yeni dil eklemek için `src/i18n.js` içine bir blok eklemek yeter. Katkılarda tek kural: araç al-sat yönlendirmesi yapmaz.
 
