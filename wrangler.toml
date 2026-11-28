@@ -17,7 +17,7 @@ binding = "STATE"
 [vars]
 LANGUAGE = "tr"                 # tr | de | en | fa
 TIMEZONE = "Europe/Berlin"
-COIN = "bitcoin"                # CoinGecko id
+COINS = "bitcoin,ethereum,solana,ripple,binancecoin"   # izlenen coinler (CoinGecko kimlikleri); ilki ana coin
 CURRENCY = "eur"
 DAY_THRESHOLD = "7"             # 24 saatte ±% kaç oynarsa uyarsın
 WEEK_THRESHOLD = "15"           # 7 günde ±% kaç oynarsa uyarsın

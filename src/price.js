@@ -12,17 +12,17 @@ function headers(env) {
 }
 
 const KRAKEN = 'https://api.kraken.com/0/public/OHLC';
-const KRAKEN_COINS = { bitcoin: 'XBT', ethereum: 'ETH', solana: 'SOL', litecoin: 'LTC', cardano: 'ADA', ripple: 'XRP' };
+const KRAKEN_COINS = { bitcoin: 'XBT', ethereum: 'ETH', solana: 'SOL', litecoin: 'LTC', cardano: 'ADA', ripple: 'XRP', binancecoin: 'BNB' };
 const KRAKEN_CURRENCIES = new Set(['eur', 'usd', 'gbp', 'chf']);
 
-function krakenPair(cfg) {
-  const base = KRAKEN_COINS[cfg.coin];
+function krakenPair(cfg, coin) {
+  const base = KRAKEN_COINS[coin];
   return base && KRAKEN_CURRENCIES.has(cfg.currency) ? `${base}${cfg.currency.toUpperCase()}` : null;
 }
 
 // Kraken mumları: [zaman, açılış, en yüksek, en düşük, kapanış, …]; sayılar metin olarak gelir.
-async function krakenCandles(cfg, interval, fetcher, since) {
-  const pair = krakenPair(cfg);
+async function krakenCandles(cfg, interval, fetcher, since, coin = cfg.coin) {
+  const pair = krakenPair(cfg, coin);
   if (!pair) return null;
   try {
     const res = await fetcher(`${KRAKEN}?pair=${pair}&interval=${interval}${since ? `&since=${since}` : ''}`, { headers: { accept: 'application/json' } });
@@ -53,8 +53,9 @@ export function parseCandles(rows) {
   return { price, change24h: changeSince(24), change7d: changeSince(168), ath: null, fromAth: null };
 }
 
-export function parseMarket(rows) {
-  const row = Array.isArray(rows) ? rows[0] : null;
+export function parseMarket(rows, coin = null) {
+  const list = Array.isArray(rows) ? rows : [];
+  const row = (coin ? list.find((r) => r?.id === coin) : list[0]) ?? null;
   if (!row || !Number.isFinite(row.current_price)) return null;
   const pick = (v) => (Number.isFinite(v) ? v : null);
   return {
@@ -66,23 +67,37 @@ export function parseMarket(rows) {
   };
 }
 
-export async function fetchMarket(env, cfg, fetcher = fetch) {
+// İzlenen bütün coinler tek istekte sorulur; yanıtta eksik kalan coin için Kraken'e düşülür.
+// Dönen: { coinKimliği: { price, change24h, change7d, ath, fromAth } } — verisi alınamayan coin yer almaz.
+export async function fetchMarkets(env, cfg, fetcher = fetch, coins = cfg.coins) {
+  const out = {};
   const url = `${BASE}/coins/markets?vs_currency=${encodeURIComponent(cfg.currency)}`
-    + `&ids=${encodeURIComponent(cfg.coin)}&price_change_percentage=24h,7d`;
+    + `&ids=${encodeURIComponent(coins.join(','))}&price_change_percentage=24h,7d`;
   try {
     const res = await fetcher(url, { headers: headers(env) });
     if (res.ok) {
-      const market = parseMarket(await res.json());
-      if (market) return market;
+      const rows = await res.json();
+      for (const coin of coins) {
+        const market = parseMarket(rows, coin);
+        if (market) out[coin] = market;
+      }
     }
   } catch { /* yedek kaynağa geç */ }
-  return parseCandles(await krakenCandles(cfg, 60, fetcher));
+  await Promise.all(coins.filter((c) => !out[c]).map(async (coin) => {
+    const market = parseCandles(await krakenCandles(cfg, 60, fetcher, undefined, coin));
+    if (market) out[coin] = market;
+  }));
+  return out;
+}
+
+export async function fetchMarket(env, cfg, fetcher = fetch, coin = cfg.coin) {
+  return (await fetchMarkets(env, cfg, fetcher, [coin]))[coin] ?? null;
 }
 
 // Geçmiş bir günün fiyatı (alım kaydı girilirken fiyat verilmediyse).
-export async function fetchPriceOn(env, cfg, date, fetcher = fetch) {
+export async function fetchPriceOn(env, cfg, date, fetcher = fetch, coin = cfg.coin) {
   const [y, m, d] = date.split('-');
-  const url = `${BASE}/coins/${encodeURIComponent(cfg.coin)}/history?date=${d}-${m}-${y}&localization=false`;
+  const url = `${BASE}/coins/${encodeURIComponent(coin)}/history?date=${d}-${m}-${y}&localization=false`;
   try {
     const res = await fetcher(url, { headers: headers(env) });
     if (res.ok) {
@@ -93,7 +108,7 @@ export async function fetchPriceOn(env, cfg, date, fetcher = fetch) {
   } catch { /* yedek kaynağa geç */ }
   // Yedek: Kraken günlük mumu (o günün kapanışı; yaklaşık son iki yıl).
   const day = Date.UTC(Number(y), Number(m) - 1, Number(d)) / 1000;
-  const rows = await krakenCandles(cfg, 1440, fetcher, day - 86400);
+  const rows = await krakenCandles(cfg, 1440, fetcher, day - 86400, coin);
   const row = rows?.find((r) => Number(r[0]) === day);
   const close = Number(row?.[4]);
   return Number.isFinite(close) && close > 0 ? close : null;

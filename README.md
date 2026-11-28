@@ -33,12 +33,14 @@ düştüğünde ya da planında bir tarih geldiğinde yazar.
 
 ## Kimin için
 
-- **Uygun:** Her ay sabit bir tutarla Bitcoin alıp yıllarca tutmayı planlayan, fiyatı her gün izlemek istemeyen biri.
+- **Uygun:** Her ay sabit bir tutarla Bitcoin ya da büyük coinlerden alıp yıllarca tutmayı planlayan, fiyatı her gün
+  izlemek istemeyen biri.
 - **Uygun değil:** Al-sat yapan, sinyal ya da fiyat tahmini arayan biri. Bu araç bilerek bunları yapmaz.
 
 ## Ne yapar
 
-- **Fiyat uyarısı:** Fiyat 24 saatte ya da 7 günde belirlediğin orandan fazla oynarsa bir kez haber verir.
+- **Fiyat uyarısı:** Beş büyük coini izler: Bitcoin (BTC), Ethereum (ETH), Solana (SOL), XRP ve BNB. Biri 24 saatte ya da
+  7 günde belirlediğin orandan fazla oynarsa bir kez haber verir; aynı saatte oynayan coinler tek mesajda toplanır.
 - **Haberler:** RSS beslemelerinden başlıkları toplar. İzlediğin kelimeler (örneğin `haltefrist`, `bafin`, `hack`) geçen
   haberleri aynı gün, kalanını haftada bir gönderir.
 - **Plan hatırlatmaları:** Düzenli alım günün, alımlarının bekleme süresinin dolduğu gün, yıl başında işlem dökümü.
@@ -57,10 +59,11 @@ düştüğünde ya da planında bir tarih geldiğinde yazar.
 
 | Komut | Ne yapar |
 | --- | --- |
-| `/durum` | Fiyat ve birikiminin özeti |
+| `/durum` | İzlenen coinlerin fiyatı ve coin başına birikim özetin |
 | `/alim 50` | Bugün 50 birimlik alım kaydeder |
 | `/alim 50 2026-12-01` | Geçmiş tarihli alım (fiyatı o günden bulur) |
 | `/alim 50 2026-12-01 85000` | Fiyatı elle verirsin |
+| `/alim 50 eth` | Başka coin için adını eklersin: `btc`, `eth`, `sol`, `xrp`, `bnb` (yazmazsan Bitcoin) |
 | `/alimlar` | Alımların ve bekleme süreleri |
 | `/sil 2` | 2 numaralı alımı siler |
 | `/plan 3` | Düzenli alım günün ayın 3'ü; `/plan kapat` kapatır |
@@ -130,7 +133,7 @@ Worker'ın ana adresi (`https://…workers.dev/`) aracı anlatan tek sayfalık b
 tek kullanıcılı kipte bu depoyu açar.
 
 - **Dört dil:** `/` tarayıcının diline göre açılır; `/tr`, `/de`, `/en`, `/fa` doğrudan o dilde. Farsça sağdan sola dizilir.
-- **Canlı fiyat şeridi:** Botun saatte bir ölçtüğü fiyatı, 24 saatlik ve 7 günlük değişimi gösterir. Sayfa dışarıya istek
+- **Canlı fiyat şeridi:** İzlenen her coin için botun saatte bir ölçtüğü fiyatı, 24 saatlik ve 7 günlük değişimi gösterir. Sayfa dışarıya istek
   yapmaz; rakamlar botun son ölçümünden okunur ve ölçüm saati altında yazar. Henüz ölçüm yoksa şerit görünmez.
 - **Hareket:** Pusula işareti, örnek sohbet, kayan şerit ve kaydırdıkça beliren bölümler yalnızca CSS ile canlanır. Sayfada
   betik, izleme kodu ya da dış kaynak yoktur; «hareketi azalt» tercihi bütün hareketi durdurur.
@@ -146,7 +149,8 @@ değişir. Dosyayı değiştirdiysen yeniden yayına al; panodan eklenen değiş
 | --- | --- | --- |
 | `LANGUAGE` | `tr` | Kurulumun dili: `tr`, `de`, `en` ya da `fa` |
 | `TIMEZONE` | `Europe/Berlin` | Hatırlatmaların saat dilimi |
-| `COIN` / `CURRENCY` | `bitcoin` / `eur` | CoinGecko coin kimliği ve para birimi |
+| `COINS` | beş coin | İzlenen coinler, virgülle ayrılmış CoinGecko kimlikleri; ilki ana coin (en çok 8) |
+| `CURRENCY` | `eur` | Para birimi |
 | `DAY_THRESHOLD` | `7` | 24 saatte ±% kaç oynarsa uyarsın |
 | `WEEK_THRESHOLD` | `15` | 7 günde ±% kaç oynarsa uyarsın |
 | `DIGEST_HOUR` | `8` | Günlük kontrolün yerel saati |
@@ -221,7 +225,8 @@ Yeni dil eklemek için `src/i18n.js` (bot) ve `src/site.js` (tanıtım sayfası)
 A small Telegram watchdog for people who save in Bitcoin. It watches the price, news headlines and your own plan, and
 tells you when something matters. **It never gives buy/sell signals or price predictions.**
 
-- **Price alerts** when the price moves more than your threshold in 24 hours or 7 days (once per move).
+- **Price alerts** for five large coins (BTC, ETH, SOL, XRP, BNB) when one moves more than your threshold in 24 hours or
+  7 days (once per move, grouped into one message). Log a purchase in another coin with `/buy 50 eth`.
 - **News:** headlines from RSS feeds; ones matching your watch keywords the same day, the rest weekly.
 - **Plan reminders:** your regular purchase day, the day a purchase completes its holding period, a yearly statement nudge.
 - **Savings summary** from purchases you log by hand: invested, average cost, current value.

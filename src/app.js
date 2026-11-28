@@ -1,9 +1,9 @@
 // Uygulama mantığı: zamanlanmış kontrol ve Telegram komutları. Ağ ve saat dışarıdan verilir (test edilebilsin diye).
 
-import { readConfig } from './config.js';
+import { readConfig, symbolOf, coinFromArg } from './config.js';
 import { localParts, isDate } from './time.js';
 import * as state from './state.js';
-import { fetchMarket, fetchPriceOn } from './price.js';
+import { fetchMarket, fetchMarkets, fetchPriceOn } from './price.js';
 import { priceAlerts } from './rules.js';
 import { addPurchase, removePurchase, summarize, withHolding, reminders } from './plan.js';
 import { fetchNews, selectNews } from './news.js';
@@ -37,7 +37,30 @@ function contextLine(cfg, f, market, summary) {
 const newsLines = (items) => items.map((it) => `• <a href="${esc(it.link)}">${esc(it.title)}</a> <i>${esc(it.source)}</i>`).join('\n');
 
 function buyView(p, f) {
-  return { index: p.index, date: p.date, amount: f.money(p.amount), qty: f.qty(p.qty), free: p.freeFrom, daysLeft: p.daysLeft };
+  return { index: p.index, date: p.date, amount: f.money(p.amount), qty: f.qty(p.qty, p.coin), free: p.freeFrom, daysLeft: p.daysLeft };
+}
+
+// Eski kayıtlarda coin alanı yoktur; onlar ana coine aittir.
+const coinOf = (p, cfg) => p.coin || cfg.coin;
+
+// Coin başına birikim satırları ve (birden çok coin varsa) toplam.
+function savingsText(purchases, markets, cfg, t, f) {
+  const lines = [t.savingsTitle(purchases.length)];
+  let invested = 0;
+  let value = 0;
+  let complete = true;
+  let held = 0;
+  for (const coin of [...new Set([...cfg.coins, ...purchases.map((p) => coinOf(p, cfg))])]) {
+    const own = purchases.filter((p) => coinOf(p, cfg) === coin);
+    if (!own.length) continue;
+    held += 1;
+    const sum = summarize(own, markets[coin]?.price);
+    invested += sum.invested;
+    if (sum.value == null) complete = false; else value += sum.value;
+    lines.push(t.holdingRow({ sym: symbolOf(coin), qty: f.qty(sum.qty, coin), invested: f.money(sum.invested), avg: f.money(sum.avgPrice), value: f.money(sum.value), pnl: f.pct(sum.pnlPct) }));
+  }
+  if (held > 1 && complete) lines.push(t.totalRow({ invested: f.money(invested), value: f.money(value), pnl: f.pct(invested > 0 ? ((value - invested) / invested) * 100 : null) }));
+  return lines.join('\n');
 }
 
 // ---- Zamanlanmış kontrol (saatte bir) ----
@@ -71,18 +94,28 @@ export async function runScheduled(env, deps = {}) {
   };
   const say = async (build) => { for (const id of recipients) await tell(id, build(await viewOf(id))); };
 
-  // 1) Fiyat uyarıları
-  const market = await fetchMarket(env, cfg, fetcher).catch(() => null);
-  if (market) {
-    await state.saveMarket(env.STATE, { ...market, at: now });
+  // 1) Fiyat uyarıları: izlenen her coin ayrı değerlendirilir, hepsi tek mesajda toplanır.
+  const markets = await fetchMarkets(env, cfg, fetcher).catch(() => ({}));
+  const market = markets[cfg.coin] ?? null;
+  if (Object.keys(markets).length) {
+    await state.saveMarket(env.STATE, { coins: markets, at: now });
     const before = await state.loadCooldowns(env.STATE);
-    const { alerts, cooldowns } = priceAlerts(market, cfg, before, now);
-    if (alerts.length) {
+    const after = { ...before };
+    const hits = [];
+    for (const coin of cfg.coins) {
+      if (!markets[coin]) continue;
+      const { alerts, cooldowns } = priceAlerts(markets[coin], cfg, before[coin] || {}, now);
+      if (alerts.length) { hits.push({ coin, alerts }); after[coin] = cooldowns; }
+    }
+    if (hits.length) {
       await say(({ t, f }) => {
-        const lines = alerts.map((a) => (a.direction === 'up' ? t.alertUp : t.alertDown)(t.window[a.window], f.abs(a.change)));
-        return `${lines.join('\n')}\n${cfg.coin}: ${f.money(market.price)}\n\n${t.alertNote}`;
+        const blocks = hits.map(({ coin, alerts }) => {
+          const lines = alerts.map((a) => (a.direction === 'up' ? t.alertUp : t.alertDown)(t.window[a.window], f.abs(a.change)));
+          return `<b>${symbolOf(coin)}</b> ${f.money(markets[coin].price)}\n${lines.join('\n')}`;
+        });
+        return `${blocks.join('\n\n')}\n\n${t.alertNote}`;
       });
-      await state.saveCooldowns(env.STATE, cooldowns);
+      await state.saveCooldowns(env.STATE, after);
     }
   }
 
@@ -174,34 +207,35 @@ export async function handleMessage(env, message, deps = {}) {
       return reply(`${t.help}${publicMode ? `\n${t.forgetHelp}` : ''}\n\n<i>${t.disclaimer}</i>`);
 
     case 'status': {
-      const market = await fetchMarket(env, cfg, fetcher).catch(() => null);
-      if (!market) return reply(t.priceUnavailable);
+      const markets = await fetchMarkets(env, cfg, fetcher).catch(() => ({}));
+      const rows = cfg.coins.filter((c) => markets[c]).map((c) => t.priceRow({ sym: symbolOf(c), price: f.money(markets[c].price), d: f.pct(markets[c].change24h), w: f.pct(markets[c].change7d) }));
+      if (!rows.length) return reply(t.priceUnavailable);
       const purchases = await state.loadPurchases(env.STATE, scope);
-      let text = t.status({ coin: esc(cfg.coin), price: f.money(market.price), d: f.pct(market.change24h), w: f.pct(market.change7d), ath: f.pct(market.fromAth) });
-      if (purchases.length) {
-        const s = summarize(purchases, market.price);
-        text += `\n${t.portfolio({ count: s.count, invested: f.money(s.invested), qty: f.qty(s.qty), avg: f.money(s.avgPrice), value: f.money(s.value), pnl: f.pct(s.pnlPct) })}`;
-      } else {
-        text += `\n\n${t.noPurchases}`;
-      }
-      return reply(`${text}\n\n<i>${t.disclaimer}</i>`);
+      const savings = purchases.length ? savingsText(purchases, markets, cfg, t, f) : t.noPurchases;
+      return reply(`${rows.join('\n')}\n\n${savings}\n\n<i>${t.disclaimer}</i>`);
     }
 
     case 'buy': {
-      const amount = parseAmount(cmd.args[0]);
-      const date = cmd.args[1] ?? local.date;
-      if (amount == null || !isDate(date) || (cmd.args[2] != null && parseAmount(cmd.args[2]) == null)) return reply(t.buyUsage);
+      // Coin adı (btc, eth, …) argümanların herhangi bir yerinde olabilir; yazılmazsa ana coin.
+      const words = cmd.args.filter((x) => /^[a-z][a-z0-9-]*$/i.test(x));
+      if (words.length > 1) return reply(t.buyUsage);
+      const coin = words.length ? coinFromArg(words[0], cfg.coins) : cfg.coin;
+      if (!coin) return reply(t.coinUnknown(cfg.coins.map((c) => symbolOf(c).toLowerCase()).join(', ')));
+      const args = cmd.args.filter((x) => !words.includes(x));
+      const amount = parseAmount(args[0]);
+      const date = args[1] ?? local.date;
+      if (amount == null || !isDate(date) || (args[2] != null && parseAmount(args[2]) == null)) return reply(t.buyUsage);
       if (date > local.date) return reply(t.buyFuture);
-      let price = parseAmount(cmd.args[2]);
+      let price = parseAmount(args[2]);
       if (price == null) {
         price = date === local.date
-          ? (await fetchMarket(env, cfg, fetcher).catch(() => null))?.price ?? null
-          : await fetchPriceOn(env, cfg, date, fetcher).catch(() => null);
+          ? (await fetchMarket(env, cfg, fetcher, coin).catch(() => null))?.price ?? null
+          : await fetchPriceOn(env, cfg, date, fetcher, coin).catch(() => null);
       }
       if (price == null) return reply(t.buyNoPrice);
-      const list = addPurchase(await state.loadPurchases(env.STATE, scope), { date, amount, price });
+      const list = addPurchase(await state.loadPurchases(env.STATE, scope), { date, amount, price, coin });
       await state.savePurchases(env.STATE, list, scope);
-      const saved = withHolding(list, cfg.holdingYears, local.date).find((p) => p.date === date && p.amount === amount && p.price === price);
+      const saved = withHolding(list, cfg.holdingYears, local.date).find((p) => p.date === date && p.amount === amount && p.price === price && p.coin === coin);
       return reply(t.buySaved(buyView(saved, f)) + (saved.freeFrom ? `\n<i>${t.holdNote}</i>` : ''));
     }
 

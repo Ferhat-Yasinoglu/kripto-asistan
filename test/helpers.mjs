@@ -4,6 +4,7 @@ export function fakeKV(initial = {}) {
 }
 
 export const MARKET = (over = {}) => [{
+  id: 'bitcoin',
   current_price: 80000, price_change_percentage_24h_in_currency: 1, price_change_percentage_7d_in_currency: 2,
   ath: 100000, ath_change_percentage: -20, ...over,
 }];

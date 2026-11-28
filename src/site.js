@@ -4,6 +4,7 @@
 // başlıklar, eş aralıklı küçük etiketler, altın kareli zemin ve köşe işaretli paneller. Hareket yoktur.
 
 import { esc, strings, formatters, LANGS } from './i18n.js';
+import { symbolOf } from './config.js';
 
 const REPO = 'https://github.com/Ferhat-Yasinoglu/kripto-asistan';
 const attr = (s) => esc(s).replace(/"/g, '&quot;');
@@ -13,7 +14,7 @@ const TEXT = {
     title: 'Kripto Asistan',
     kicker: 'Fiyat · Haber · Plan',
     heroKicker: 'Biriktirenler için',
-    lead: 'Bitcoin fiyatını, haberleri ve senin planını izler; önemli bir şey olduğunda Telegram’dan haber verir.',
+    lead: 'Bitcoin ve dört büyük coinin fiyatını, haberleri ve senin planını izler; önemli bir şey olduğunda Telegram’dan haber verir.',
     headline: 'Sakin bir nöbetçi.',
     subline: 'Sen biriktir; o izlesin, gerektiğinde haber versin.',
     doesHead: 'Dört iş, başka bir şey değil.',
@@ -23,7 +24,6 @@ const TEXT = {
     liveAt: 'Son ölçüm',
     d24: '24 saat',
     d7: '7 gün',
-    ath: 'Zirveden',
     sample: 'Örnek sohbet',
     ticker: ['Fiyat uyarısı', 'Haberler', 'Plan hatırlatması', 'Bekleme süresi', 'Birikim özeti', 'Al-sat önerisi yok'],
     buyCmd: '/alim 50',
@@ -60,7 +60,7 @@ const TEXT = {
     title: 'Kripto Asistan',
     kicker: 'Price · News · Plan',
     heroKicker: 'For long-term savers',
-    lead: 'It watches the Bitcoin price, the news and your own plan, and tells you on Telegram when something matters.',
+    lead: 'It watches the price of Bitcoin and four other large coins, the news and your own plan, and tells you on Telegram when something matters.',
     headline: 'A calm watchdog.',
     subline: 'You save; it watches and tells you when something matters.',
     doesHead: 'Four jobs, nothing else.',
@@ -70,7 +70,6 @@ const TEXT = {
     liveAt: 'Last reading',
     d24: '24 hours',
     d7: '7 days',
-    ath: 'From the high',
     sample: 'Sample chat',
     ticker: ['Price alerts', 'News', 'Plan reminders', 'Holding period', 'Savings summary', 'No buy or sell calls'],
     buyCmd: '/buy 50',
@@ -107,7 +106,7 @@ const TEXT = {
     title: 'Kripto Asistan',
     kicker: 'Kurs · Nachrichten · Plan',
     heroKicker: 'Für alle, die sparen',
-    lead: 'Er beobachtet den Bitcoin-Kurs, die Nachrichten und deinen eigenen Plan und meldet sich per Telegram, wenn etwas wichtig ist.',
+    lead: 'Er beobachtet den Kurs von Bitcoin und vier weiteren großen Coins, die Nachrichten und deinen eigenen Plan und meldet sich per Telegram, wenn etwas wichtig ist.',
     headline: 'Ein ruhiger Wächter.',
     subline: 'Du sparst; er beobachtet und meldet sich, wenn es darauf ankommt.',
     doesHead: 'Vier Aufgaben, sonst nichts.',
@@ -117,7 +116,6 @@ const TEXT = {
     liveAt: 'Letzte Messung',
     d24: '24 Stunden',
     d7: '7 Tage',
-    ath: 'Zum Hoch',
     sample: 'Beispiel-Chat',
     ticker: ['Kursmeldungen', 'Nachrichten', 'Spartag-Erinnerung', 'Haltefrist', 'Übersicht', 'Keine Kauf- oder Verkaufstipps'],
     buyCmd: '/kauf 50',
@@ -154,7 +152,7 @@ const TEXT = {
     title: 'Kripto Asistan',
     kicker: 'قیمت · خبر · برنامه',
     heroKicker: 'برای پس‌اندازکنندگان',
-    lead: 'قیمت بیت‌کوین، خبرها و برنامهٔ خود شما را زیر نظر دارد و هر وقت چیز مهمی پیش بیاید در تلگرام خبر می‌دهد.',
+    lead: 'قیمت بیت‌کوین و چهار کوین بزرگ دیگر، خبرها و برنامهٔ خود شما را زیر نظر دارد و هر وقت چیز مهمی پیش بیاید در تلگرام خبر می‌دهد.',
     headline: 'نگهبانی آرام.',
     subline: 'شما پس‌انداز کنید؛ او نگاه می‌کند و هر وقت لازم شد خبر می‌دهد.',
     doesHead: 'چهار کار، نه بیشتر.',
@@ -164,7 +162,6 @@ const TEXT = {
     liveAt: 'آخرین اندازه‌گیری',
     d24: '۲۴ ساعت',
     d7: '۷ روز',
-    ath: 'از بالاترین قیمت',
     sample: 'گفت‌وگوی نمونه',
     ticker: ['هشدار قیمت', 'خبرها', 'یادآوری برنامه', 'مدت نگهداری', 'خلاصهٔ پس‌انداز', 'بدون توصیهٔ خرید و فروش'],
     buyCmd: '/buy 50',
@@ -253,13 +250,18 @@ h1{font:500 clamp(2.375rem,.95rem + 5.8vw,5.25rem)/.98 var(--serif);letter-spaci
 .b b{font-weight:650}
 .b.u{align-self:flex-end;background:rgba(212,168,64,.16);border-color:var(--gold-lo);color:var(--gold-hi);font:.875rem/1.45 var(--mono);direction:ltr}
 .b:nth-of-type(2){animation-name:m1}.b:nth-of-type(3){animation-name:m2}.b:nth-of-type(4){animation-name:m3}.b:nth-of-type(5){animation-name:m4}
-.live{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:0;margin:0 0 8px;border:1px solid var(--rule);border-radius:20px;background:var(--hull);overflow:hidden;position:relative}
+.live{margin:0 0 8px;border:1px solid var(--rule);border-radius:20px;background:var(--hull);overflow:hidden;position:relative}
 .live::after{content:"";position:absolute;top:0;bottom:0;width:30%;inset-inline-start:0;background:linear-gradient(90deg,transparent,rgba(255,211,110,.07),transparent);animation:sweep 6s cubic-bezier(.37,0,.63,1) infinite;pointer-events:none}
-.live>div{padding:18px 22px;border-inline-start:1px solid var(--rule-soft)}
-.live>div:first-child{border:0;display:flex;align-items:center;gap:10px;font:12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-hi)}
-.live dt{font:12px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mist-dim);margin:0 0 6px}
-.live dd{margin:0;font:600 clamp(1.15rem,.9rem + 1vw,1.6rem)/1.1 var(--mono);font-variant-numeric:tabular-nums;color:var(--foam);direction:ltr;unicode-bidi:isolate;white-space:nowrap}
-.live dd small{font-size:.7em;color:var(--gold)}
+.live table{width:100%;border-collapse:collapse}
+.live th,.live td{padding:13px 22px;text-align:start;border-top:1px solid var(--rule-soft)}
+.live thead th{border-top:0;font:12px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mist-dim);font-weight:400}
+.live thead th:first-child{color:var(--gold-hi);letter-spacing:.14em;white-space:nowrap}
+.live thead .dot{display:inline-block;margin-inline-end:10px;vertical-align:middle}
+.live tbody th{font:600 .9375rem/1 var(--mono);letter-spacing:.06em;color:var(--gold)}
+.live .n{display:inline-block;font:600 clamp(.95rem,.8rem + .6vw,1.3rem)/1.1 var(--mono);font-variant-numeric:tabular-nums;color:var(--foam);direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.live .n small{font-size:.7em;color:var(--gold)}
+.live tbody tr{transition:background-color .18s}
+.live tbody tr:hover{background:rgba(212,168,64,.05)}
 .livenote{font:12px/1.4 var(--mono);color:var(--mist-dim);margin:0 0 8px;letter-spacing:.04em}
 .tick{overflow:hidden;border-block:1px solid var(--rule-soft);margin:40px 0 0;padding:14px 0;direction:ltr;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .tick div{display:flex;gap:40px;width:max-content;animation:marquee 38s linear infinite}
@@ -289,8 +291,8 @@ a{color:var(--gold-hi)}
 :lang(fa){letter-spacing:0!important;font-style:normal!important}
 :lang(fa) h1,:lang(fa) h2,:lang(fa) .bar b,:lang(fa) .italic{font-family:var(--sans);font-weight:700}
 :lang(fa) h1{line-height:1.25}
-:lang(fa) .kicker,:lang(fa) .tick span,:lang(fa) .live dt,:lang(fa) .live>div:first-child,:lang(fa) .chat .head,:lang(fa) .livenote,:lang(fa) .italic{font-family:var(--sans)}
-:lang(fa) .kicker,:lang(fa) .tick span,:lang(fa) .live dt{font-size:13px}
+:lang(fa) .kicker,:lang(fa) .tick span,:lang(fa) .live thead th,:lang(fa) .chat .head,:lang(fa) .livenote,:lang(fa) .italic{font-family:var(--sans)}
+:lang(fa) .kicker,:lang(fa) .tick span,:lang(fa) .live thead th{font-size:13px}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 @keyframes breathe{from{opacity:.55}to{opacity:1}}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -311,31 +313,33 @@ a{color:var(--gold-hi)}
 @media (min-width:40rem){main,footer div{padding-left:24px;padding-right:24px}}
 @media (min-width:64rem){main,footer div{padding-left:32px;padding-right:32px}.hero{padding:104px 0 72px}section{padding:80px 0}}
 @media (max-width:60rem){.hero{grid-template-columns:1fr;gap:40px;padding:48px 0 40px}.chat{max-width:30rem}}
-@media (max-width:44rem){.grid,.cols{grid-template-columns:1fr}.cols{gap:40px}.live{grid-template-columns:repeat(2,minmax(0,1fr))}.live>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--rule-soft)}.live>div:nth-child(2),.live>div:nth-child(4){border-inline-start:0}.live>div:nth-child(n+4){border-top:1px solid var(--rule-soft)}.langs a{padding:9px 7px}.bar b{display:none}}
+@media (max-width:44rem){.grid,.cols{grid-template-columns:1fr}.cols{gap:40px}.live th,.live td{padding:12px 10px}.live th:first-child{padding-inline-start:16px}.langs a{padding:9px 7px}.bar b{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 
 const BUY = { amount: 50, price: 80000, date: '2026-12-03', free: '2027-12-04' };
 
-// Açılış: fiyat hiç ölçülmediyse canlı şerit gösterilmez (uydurma rakam yazılmaz).
-function liveStrip(t, f, cfg, market, lang) {
-  if (!market || !Number.isFinite(market.price)) return '';
-  const when = Number.isFinite(market.at)
-    ? new Intl.DateTimeFormat(lang === 'fa' ? 'fa-IR-u-nu-latn-ca-gregory' : lang, { timeZone: cfg.timezone, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(market.at))
+// Canlı şerit: botun son ölçümü. Hiç ölçüm yoksa gösterilmez (uydurma rakam yazılmaz).
+// snapshot: { coins: { kimlik: { price, change24h, change7d } }, at } — eski tek coinlik kayıt da okunur.
+function liveStrip(t, f, cfg, snapshot, lang) {
+  const coins = snapshot?.coins || (Number.isFinite(snapshot?.price) ? { [cfg.coin]: snapshot } : {});
+  const shown = cfg.coins.filter((c) => Number.isFinite(coins[c]?.price));
+  if (!shown.length) return '';
+  const when = Number.isFinite(snapshot.at)
+    ? new Intl.DateTimeFormat(lang === 'fa' ? 'fa-IR-u-nu-latn-ca-gregory' : lang, { timeZone: cfg.timezone, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(snapshot.at))
     : '';
-  const cell = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
   const dir = (v) => (!Number.isFinite(v) || v === 0 ? '' : ` <small aria-hidden="true">${v > 0 ? '▲' : '▼'}</small>`);
-  const symbol = cfg.coin === 'bitcoin' ? 'BTC' : esc(cfg.coin.toUpperCase());
-  return `<dl class="live reveal" aria-label="${t.live}">
-<div><span class="dot" aria-hidden="true"></span>${t.live}</div>
-${cell(`${symbol} / ${esc(cfg.currency.toUpperCase())}`, esc(f.money(market.price)))}
-${cell(t.d24, esc(f.pct(market.change24h)) + dir(market.change24h))}
-${cell(t.d7, esc(f.pct(market.change7d)) + dir(market.change7d))}
-${cell(t.ath, esc(f.pct(market.fromAth)))}
-</dl>${when ? `<p class="livenote"><span dir="auto">${t.liveAt}:</span> <span dir="ltr">${esc(when)} (${esc(cfg.timezone)})</span></p>` : ''}`;
+  const num = (text, extra = '') => `<td><span class="n">${esc(text)}${extra}</span></td>`;
+  const rows = shown.map((c) => `<tr><th scope="row">${esc(symbolOf(c))}</th>${num(f.money(coins[c].price))}${num(f.pct(coins[c].change24h), dir(coins[c].change24h))}${num(f.pct(coins[c].change7d), dir(coins[c].change7d))}</tr>`).join('');
+  return `<div class="live reveal">
+<table>
+<thead><tr><th scope="col"><span class="dot" aria-hidden="true"></span>${t.live}</th><th scope="col">${esc(cfg.currency.toUpperCase())}</th><th scope="col">${t.d24}</th><th scope="col">${t.d7}</th></tr></thead>
+<tbody>${rows}</tbody>
+</table>
+</div>${when ? `<p class="livenote"><span dir="auto">${t.liveAt}:</span> <span dir="ltr">${esc(when)} (${esc(cfg.timezone)})</span></p>` : ''}`;
 }
 
-// lang: sayfanın dili; market: son ölçülen fiyat ({ price, change24h, change7d, fromAth, at }) ya da null.
+// lang: sayfanın dili; market: botun son ölçümü ({ coins, at }) ya da null.
 export function landingPage(cfg, { lang = cfg.lang, market = null } = {}) {
   const L = LANGS.includes(lang) ? lang : 'tr';
   const t = TEXT[L];

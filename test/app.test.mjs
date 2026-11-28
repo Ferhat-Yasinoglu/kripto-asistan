@@ -341,7 +341,7 @@ test('dil: ortak kipte Telegram dili algılanır, /dil değiştirir, uyarılar k
   const byChat = Object.fromEntries(drop.sent.map((m) => [m.chat_id, m.text]));
   assert.match(byChat['7'], /Letzte 24 Stunden: −9,4 %<\/b> gefallen/);
   assert.match(byChat['8'], /۲۴ ساعت گذشته: 9\.4٪ کاهش/);
-  assert.equal(env.STATE.dump('market').price, 80000, 'son ölçüm tanıtım sayfası için saklanır');
+  assert.equal(env.STATE.dump('market').coins.bitcoin.price, 80000, 'son ölçüm tanıtım sayfası için saklanır');
 });
 
 test('dil: tek kullanıcılı kipte kurulumun dili geçerlidir, /dil ile değişir', async () => {
@@ -351,7 +351,7 @@ test('dil: tek kullanıcılı kipte kurulumun dili geçerlidir, /dil ile değiş
   const from = (text, code) => ({ chat: { id: 42 }, from: { language_code: code }, text });
   assert.match(await handleMessage(env, from('/hilfe', 'tr'), deps), /beobachtet Kurs/, 'Telegram dili kurulumun dilini ezmez');
   assert.match(await handleMessage(env, from('/sprache en', 'tr'), deps), /Language: English/);
-  assert.match(await handleMessage(env, from('/status', 'tr'), deps), /From all-time high/);
+  assert.match(await handleMessage(env, from('/status', 'tr'), deps), /<b>BTC<\/b> €80,000 · 24h \+1\.0%/);
 });
 
 test('site: dört dil, sağdan sola Farsça, canlı şerit yalnızca ölçüm varsa', async () => {
@@ -362,7 +362,7 @@ test('site: dört dil, sağdan sola Farsça, canlı şerit yalnızca ölçüm va
   assert.ok(!empty.includes('class="live'), 'ölçüm yokken canlı şerit yok');
   for (const l of ['tr', 'de', 'en', 'fa']) assert.ok(empty.includes(`href="/${l}"`), l);
 
-  const env = PUB({ STATE: fakeKV({ market: { price: 78412, change24h: -2.4, change7d: 3.1, fromAth: -27.3, at: NOW } }) });
+  const env = PUB({ STATE: fakeKV({ market: { coins: { bitcoin: { price: 78412, change24h: -2.4, change7d: 3.1 }, ethereum: { price: 2710.5, change24h: 1.2, change7d: -4 }, dogecoin: { price: 1 } }, at: NOW } }) });
   const fa = await get('/fa', env);
   assert.equal(fa.headers.get('content-language'), 'fa');
   const faHtml = await fa.text();
@@ -377,6 +377,68 @@ test('site: dört dil, sağdan sola Farsça, canlı şerit yalnızca ölçüm va
   assert.match(deHtml, /Ein ruhiger Wächter/);
   assert.match(deHtml, /78\.412\s€/);
   assert.match(deHtml, /−2,4 %/);
+  assert.match(deHtml, /<th scope="row">ETH<\/th>/);
+  assert.ok(!deHtml.includes('SOL</th>') && !deHtml.includes('DOGE'), 'yalnızca izlenen ve ölçülen coinler');
+  const legacy = await (await get('/tr', PUB({ STATE: fakeKV({ market: { price: 70000, change24h: 1, change7d: 2, at: NOW } }) }))).text();
+  assert.match(legacy, /<th scope="row">BTC<\/th>/, 'eski tek coinlik ölçüm de okunur');
   assert.match(await (await get('/', env, { 'accept-language': 'ja' })).text(), /Sakin bir nöbetçi/, 'eşleşme yoksa kurulumun dili');
   assert.equal((await get('/xx', env)).status, 404);
+});
+
+test('coinler: birden çok coin izlenir; alım, özet ve uyarı coin başına tutulur', async () => {
+  const two = [...MARKET({ price_change_percentage_24h_in_currency: -9.4 }), { id: 'ethereum', current_price: 2500, price_change_percentage_24h_in_currency: 8.1, price_change_percentage_7d_in_currency: 3 }];
+  const env = ENV();
+  const net = fakeNet({ market: two, history: 2000 });
+  const deps = { fetch: net.fetcher, now: NOW };
+  assert.ok(net.calls.length === 0);
+
+  assert.match(await handleMessage(env, msg('/alim 50'), deps), /0,000625 BTC/);
+  assert.match(await handleMessage(env, msg('/alim 50 eth'), deps), /0,020000 ETH/);
+  assert.match(await handleMessage(env, msg('/alim ETH 100 2026-10-01'), deps), /0,050000 ETH/, 'coin adı her yerde olabilir, geçmiş fiyat o coinden');
+  assert.ok(net.calls.some((u) => u.includes('/coins/ethereum/history')));
+  assert.match(await handleMessage(env, msg('/alim 50 doge'), deps), /izlemiyorum.*btc, eth, sol, xrp, bnb/);
+  assert.match(await handleMessage(env, msg('/alim 50 eth sol'), deps), /Kullanım/);
+  assert.deepEqual(env.STATE.dump('purchases').map((p) => p.coin), ['ethereum', 'bitcoin', 'ethereum']);
+
+  const status = await handleMessage(env, msg('/durum'), deps);
+  assert.match(status, /<b>BTC<\/b> €80\.000 · 24 sa −%9,4/);
+  assert.match(status, /<b>ETH<\/b> €2\.500 · 24 sa \+%8,1/);
+  assert.ok(!status.includes('SOL'), 'fiyatı alınamayan coin gösterilmez');
+  assert.match(status, /Birikimin<\/b> \(3 alım\)/);
+  assert.match(status, /<b>BTC<\/b> 0,000625 BTC · yatırılan €50,00/);
+  assert.match(status, /<b>ETH<\/b> 0,070000 ETH · yatırılan €150 · ort\. €2\.143 · değeri €175 \(\+%16,7\)/);
+  assert.match(status, /Toplam: yatırılan €200 · değeri €225 \(\+%12,5\)/);
+  assert.match(await handleMessage(env, msg('/alimlar'), deps), /0,020000 ETH/);
+
+  const before = net.sent.length;
+  await runScheduled(env, { fetch: net.fetcher, now: NOW });
+  const alert = net.sent[before].text;
+  assert.match(alert, /<b>BTC<\/b> €80\.000\n📉 <b>Son 24 saatte −%9,4<\/b> düştü\./);
+  assert.match(alert, /<b>ETH<\/b> €2\.500\n📈 <b>Son 24 saatte \+%8,1<\/b> yükseldi\./);
+  assert.equal(net.sent.filter((m) => m.text.includes('Son 24 saatte')).length, 1, 'iki coin tek mesajda');
+  assert.deepEqual(Object.keys(env.STATE.dump('cooldowns')).sort(), ['bitcoin', 'ethereum']);
+  assert.deepEqual(Object.keys(env.STATE.dump('market').coins).sort(), ['bitcoin', 'ethereum']);
+
+  // Bir saat sonra yalnızca yeni eşiği aşan coin bildirilir.
+  const later = fakeNet({ market: [...two, { id: 'solana', current_price: 150, price_change_percentage_24h_in_currency: -12 }] });
+  await runScheduled(env, { fetch: later.fetcher, now: NOW + 3600000 });
+  assert.equal(later.sent.length, 1);
+  assert.match(later.sent[0].text, /^<b>SOL<\/b>/);
+  assert.ok(!later.sent[0].text.includes('BTC'));
+});
+
+test('coinler: eski kayıtlar ana coine sayılır; COINS ve eski COIN ayarı', async () => {
+  const { readConfig, coinFromArg } = await import('../src/config.js');
+  assert.deepEqual(readConfig({}).coins, ['bitcoin', 'ethereum', 'solana', 'ripple', 'binancecoin']);
+  assert.deepEqual(readConfig({ COIN: 'ethereum' }).coins, ['ethereum']);
+  assert.deepEqual(readConfig({ COINS: ' Bitcoin, ethereum ,bitcoin, <x> ', COIN: 'solana' }).coins, ['bitcoin', 'ethereum']);
+  assert.equal(readConfig({ COINS: 'ethereum,bitcoin' }).coin, 'ethereum');
+  assert.equal(coinFromArg('XRP', ['bitcoin', 'ripple']), 'ripple');
+  assert.equal(coinFromArg('ripple', ['bitcoin', 'ripple']), 'ripple');
+  assert.equal(coinFromArg('eth', ['bitcoin']), null);
+
+  const env = ENV({ STATE: fakeKV({ purchases: [{ date: '2026-09-01', amount: 100, price: 50000, qty: 0.002 }] }) });
+  const status = await handleMessage(env, msg('/durum'), { fetch: fakeNet().fetcher, now: NOW });
+  assert.match(status, /<b>BTC<\/b> 0,002000 BTC · yatırılan €100 · ort\. €50\.000 · değeri €160/);
+  assert.ok(!status.includes('Toplam'), 'tek coin varken toplam satırı yok');
 });

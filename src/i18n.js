@@ -1,3 +1,5 @@
+import { symbolOf } from './config.js';
+
 // Görünen bütün metinler. Yeni dil eklemek için bu dosyaya bir blok eklemek yeter.
 // Metinler Telegram'a HTML olarak gider; değişkenler çağıran tarafta kaçışlanır.
 
@@ -10,6 +12,7 @@ const tr = {
     '/alim 50 — bugün 50 birimlik alım kaydet',
     '/alim 50 2026-12-01 — geçmiş tarihli alım',
     '/alim 50 2026-12-01 85000 — fiyatı elle ver',
+    '/alim 50 eth — başka coin için adını ekle: btc, eth, sol, xrp, bnb',
     '/alimlar — alımların ve bekleme süreleri',
     '/sil 2 — 2 numaralı alımı sil',
     '/haber — son haberler',
@@ -24,8 +27,6 @@ const tr = {
   alertDown: (w, pct) => `📉 <b>${w} −%${pct}</b> düştü.`,
   window: { day: 'Son 24 saatte', week: 'Son 7 günde' },
   alertNote: 'Planın düzenli alımsa bir şey yapman gerekmiyor: düşüşte aynı parayla daha fazla, yükselişte daha az alırsın.',
-  status: (m) => `<b>${m.coin}</b>: ${m.price}\n24 saat: ${m.d}   7 gün: ${m.w}\nZirveden uzaklık: ${m.ath}`,
-  portfolio: (s) => `\n<b>Birikimin</b> (${s.count} alım)\nYatırdığın: ${s.invested}\nElindeki: ${s.qty}\nOrtalama maliyet: ${s.avg}\nBugünkü değeri: ${s.value} (${s.pnl})`,
   noPurchases: 'Henüz alım kaydı yok. Örnek: <code>/alim 50</code>',
   buyUsage: 'Kullanım: <code>/alim tutar [YYYY-AA-GG] [fiyat]</code>\nÖrnek: <code>/alim 50 2026-12-01</code>',
   buyFuture: 'Gelecek tarihli alım kaydedilemez.',
@@ -58,6 +59,11 @@ const tr = {
   askPublicOff: 'Soru yanıtlama bu ortak botta kapalı. Öbür komutlar için /yardim yaz.',
   langSet: 'Dil: Türkçe.',
   langUsage: 'Kullanım: <code>/dil tr</code> — seçenekler: tr, de, en, fa.',
+  priceRow: (m) => `<b>${m.sym}</b> ${m.price} · 24 sa ${m.d} · 7 g ${m.w}`,
+  savingsTitle: (n) => `<b>Birikimin</b> (${n} alım)`,
+  holdingRow: (h) => `<b>${h.sym}</b> ${h.qty} · yatırılan ${h.invested} · ort. ${h.avg} · değeri ${h.value} (${h.pnl})`,
+  totalRow: (h) => `Toplam: yatırılan ${h.invested} · değeri ${h.value} (${h.pnl})`,
+  coinUnknown: (coins) => `Bu coini izlemiyorum. İzlenenler: ${coins}`,
 };
 
 const en = {
@@ -69,6 +75,7 @@ const en = {
     '/buy 50 — log a purchase of 50 today',
     '/buy 50 2026-12-01 — log a past purchase',
     '/buy 50 2026-12-01 85000 — give the price yourself',
+    '/buy 50 eth — add the name for another coin: btc, eth, sol, xrp, bnb',
     '/buys — your purchases and holding periods',
     '/delete 2 — delete purchase no. 2',
     '/news — latest news',
@@ -83,8 +90,6 @@ const en = {
   alertDown: (w, pct) => `📉 <b>${w}: down ${pct}%</b>.`,
   window: { day: 'Last 24 hours', week: 'Last 7 days' },
   alertNote: 'If your plan is regular buying, there is nothing to do: the same money buys more when the price is down and less when it is up.',
-  status: (m) => `<b>${m.coin}</b>: ${m.price}\n24h: ${m.d}   7d: ${m.w}\nFrom all-time high: ${m.ath}`,
-  portfolio: (s) => `\n<b>Your savings</b> (${s.count} purchases)\nInvested: ${s.invested}\nHolding: ${s.qty}\nAverage cost: ${s.avg}\nValue today: ${s.value} (${s.pnl})`,
   noPurchases: 'No purchases logged yet. Example: <code>/buy 50</code>',
   buyUsage: 'Usage: <code>/buy amount [YYYY-MM-DD] [price]</code>\nExample: <code>/buy 50 2026-12-01</code>',
   buyFuture: 'A purchase cannot be dated in the future.',
@@ -117,6 +122,11 @@ const en = {
   askPublicOff: 'Question answering is turned off on this shared bot. Send /help for the other commands.',
   langSet: 'Language: English.',
   langUsage: 'Usage: <code>/lang en</code> — available: tr, de, en, fa.',
+  priceRow: (m) => `<b>${m.sym}</b> ${m.price} · 24h ${m.d} · 7d ${m.w}`,
+  savingsTitle: (n) => `<b>Your savings</b> (${n} purchases)`,
+  holdingRow: (h) => `<b>${h.sym}</b> ${h.qty} · invested ${h.invested} · avg ${h.avg} · value ${h.value} (${h.pnl})`,
+  totalRow: (h) => `Total: invested ${h.invested} · value ${h.value} (${h.pnl})`,
+  coinUnknown: (coins) => `I do not watch that coin. Watched: ${coins}`,
 };
 
 const de = {
@@ -128,6 +138,7 @@ const de = {
     '/kauf 50 — heutigen Kauf über 50 eintragen',
     '/kauf 50 2026-12-01 — Kauf mit früherem Datum',
     '/kauf 50 2026-12-01 85000 — Kurs selbst angeben',
+    '/kauf 50 eth — für einen anderen Coin den Namen anhängen: btc, eth, sol, xrp, bnb',
     '/kaeufe — deine Käufe und Haltefristen',
     '/loeschen 2 — Kauf Nr. 2 löschen',
     '/nachrichten — aktuelle Nachrichten',
@@ -142,8 +153,6 @@ const de = {
   alertDown: (w, pct) => `📉 <b>${w}: −${pct} %</b> gefallen.`,
   window: { day: 'Letzte 24 Stunden', week: 'Letzte 7 Tage' },
   alertNote: 'Wenn du regelmäßig kaufst, musst du nichts tun: Bei fallendem Kurs bekommst du für dasselbe Geld mehr, bei steigendem weniger.',
-  status: (m) => `<b>${m.coin}</b>: ${m.price}\n24 Std.: ${m.d}   7 Tage: ${m.w}\nAbstand zum Allzeithoch: ${m.ath}`,
-  portfolio: (s) => `\n<b>Deine Ersparnisse</b> (${s.count} Käufe)\nEingezahlt: ${s.invested}\nBestand: ${s.qty}\nDurchschnittspreis: ${s.avg}\nWert heute: ${s.value} (${s.pnl})`,
   noPurchases: 'Noch kein Kauf eingetragen. Beispiel: <code>/kauf 50</code>',
   buyUsage: 'So geht es: <code>/kauf Betrag [JJJJ-MM-TT] [Kurs]</code>\nBeispiel: <code>/kauf 50 2026-12-01</code>',
   buyFuture: 'Ein Kauf kann nicht in der Zukunft liegen.',
@@ -176,6 +185,11 @@ const de = {
   askPublicOff: 'Fragen beantworte ich in diesem gemeinsamen Bot nicht. Die anderen Befehle zeigt /hilfe.',
   langSet: 'Sprache: Deutsch.',
   langUsage: 'So geht es: <code>/sprache de</code> — möglich sind tr, de, en, fa.',
+  priceRow: (m) => `<b>${m.sym}</b> ${m.price} · 24 Std. ${m.d} · 7 T. ${m.w}`,
+  savingsTitle: (n) => `<b>Deine Ersparnisse</b> (${n} Käufe)`,
+  holdingRow: (h) => `<b>${h.sym}</b> ${h.qty} · eingezahlt ${h.invested} · Ø ${h.avg} · Wert ${h.value} (${h.pnl})`,
+  totalRow: (h) => `Gesamt: eingezahlt ${h.invested} · Wert ${h.value} (${h.pnl})`,
+  coinUnknown: (coins) => `Diesen Coin beobachte ich nicht. Beobachtet werden: ${coins}`,
 };
 
 const fa = {
@@ -187,6 +201,7 @@ const fa = {
     '/buy 50 — ثبت خرید امروز به مبلغ ۵۰',
     '/buy 50 2026-12-01 — ثبت خرید با تاریخ گذشته',
     '/buy 50 2026-12-01 85000 — قیمت را خودتان بنویسید',
+    '/buy 50 eth — برای کوین دیگر نامش را اضافه کنید: btc، eth، sol، xrp، bnb',
     '/buys — خریدها و مدت نگهداری',
     '/delete 2 — حذف خرید شمارهٔ ۲',
     '/news — تازه‌ترین خبرها',
@@ -201,8 +216,6 @@ const fa = {
   alertDown: (w, pct) => `📉 <b>${w}: ${pct}٪ کاهش</b>.`,
   window: { day: '۲۴ ساعت گذشته', week: '۷ روز گذشته' },
   alertNote: 'اگر برنامهٔ شما خرید منظم است، لازم نیست کاری بکنید: با همان پول هنگام افت قیمت بیشتر و هنگام رشد کمتر می‌خرید.',
-  status: (m) => `<b>${m.coin}</b>: ${m.price}\n۲۴ ساعت: ${m.d}   ۷ روز: ${m.w}\nفاصله از بالاترین قیمت: ${m.ath}`,
-  portfolio: (s) => `\n<b>پس‌انداز شما</b> (${s.count} خرید)\nپرداخت‌شده: ${s.invested}\nموجودی: ${s.qty}\nمیانگین قیمت خرید: ${s.avg}\nارزش امروز: ${s.value} (${s.pnl})`,
   noPurchases: 'هنوز خریدی ثبت نشده است. نمونه: <code>/buy 50</code>',
   buyUsage: 'روش استفاده: <code>/buy مبلغ [YYYY-MM-DD] [قیمت]</code>\nنمونه: <code>/buy 50 2026-12-01</code>',
   buyFuture: 'خرید با تاریخ آینده ثبت نمی‌شود.',
@@ -235,6 +248,11 @@ const fa = {
   askPublicOff: 'پاسخ به پرسش در این ربات همگانی خاموش است. برای دستورهای دیگر /help را بنویسید.',
   langSet: 'زبان: فارسی.',
   langUsage: 'روش استفاده: <code>/lang fa</code> — زبان‌ها: tr، de، en، fa.',
+  priceRow: (m) => `<b>${m.sym}</b> ${m.price} · ۲۴ ساعت ${m.d} · ۷ روز ${m.w}`,
+  savingsTitle: (n) => `<b>پس‌انداز شما</b> (${n} خرید)`,
+  holdingRow: (h) => `<b>${h.sym}</b> ${h.qty} · پرداخت‌شده ${h.invested} · میانگین ${h.avg} · ارزش ${h.value} (${h.pnl})`,
+  totalRow: (h) => `جمع: پرداخت‌شده ${h.invested} · ارزش ${h.value} (${h.pnl})`,
+  coinUnknown: (coins) => `این کوین را زیر نظر ندارم. کوین‌های زیر نظر: ${coins}`,
 };
 
 const ALL = { tr, en, de, fa };
@@ -260,7 +278,6 @@ export function formatters(cfg) {
   // Yüzde işareti Türkçede başta (%8,2), öbür dillerde sonda (8.2%).
   const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '');
   const pct = (v) => (!Number.isFinite(v) ? '—' : cfg.lang === 'tr' ? `${sign(v)}%${abs(v)}` : `${sign(v)}${abs(v)}${cfg.lang === 'de' ? ' %' : '%'}`);
-  const symbol = cfg.coin === 'bitcoin' ? 'BTC' : cfg.coin === 'ethereum' ? 'ETH' : cfg.coin;
-  const qty = (v) => `${new Intl.NumberFormat(locale, { minimumFractionDigits: v >= 1 ? 4 : 6, maximumFractionDigits: v >= 1 ? 4 : 6 }).format(v)} ${symbol}`;
+  const qty = (v, coin = cfg.coin) => `${new Intl.NumberFormat(locale, { minimumFractionDigits: v >= 1 ? 4 : 6, maximumFractionDigits: v >= 1 ? 4 : 6 }).format(v)} ${symbolOf(coin)}`;
   return { money, pct, abs, qty };
 }

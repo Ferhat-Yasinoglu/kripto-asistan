@@ -3,8 +3,8 @@
 
 import { addDays, daysBetween, holdingEnd } from './time.js';
 
-export function addPurchase(list, { date, amount, price }) {
-  const entry = { date, amount, price, qty: amount / price };
+export function addPurchase(list, { date, amount, price, coin }) {
+  const entry = { date, amount, price, qty: amount / price, ...(coin ? { coin } : {}) };
   return [...list, entry].sort((a, b) => a.date.localeCompare(b.date));
 }
 
