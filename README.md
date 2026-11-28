@@ -63,10 +63,8 @@ Gerekenler: bir Cloudflare hesabı, Node.js 20+ ve Telegram.
    ```sh
    npm run deploy
    ```
-6. **Telegram'ı bağla.**
-   ```sh
-   TELEGRAM_BOT_TOKEN=… WEBHOOK_SECRET=… WORKER_URL=https://kripto-asistan.<hesap>.workers.dev npm run webhook
-   ```
+6. **Telegram'ı bağla.** Tarayıcıda `https://kripto-asistan.<hesap>.workers.dev/setup` adresini aç; `"ok":true` görmelisin.
+   Worker, webhook'u kayıtlı token ve gizli değerle kendi adresine kurar. (Komut satırından: `npm run webhook`.)
 7. **Sohbet numaranı kaydet.** Botuna Telegram'dan `/start` yaz; sana bir numara söyler. Onu gir ve yeniden yayına al:
    ```sh
    npx wrangler secret put TELEGRAM_CHAT_ID

@@ -154,3 +154,22 @@ test('worker: webhook gizli değeri, sağlık ve bilinmeyen yol', async () => {
   assert.ok(!body.includes('test-token') && !body.includes('secret-secret'));
   assert.equal((await worker.fetch(new Request('https://w.example/'), ENV(), ctx)).status, 404);
 });
+
+test('setup: webhook kendi adresine kurulur, gizli değer yanıta sızmaz', async () => {
+  const { setupWebhook } = await import('../src/telegram.js');
+  const calls = [];
+  const ok = async (url, init) => { calls.push({ url: String(url), body: JSON.parse(init.body) }); return Response.json({ ok: true }); };
+  const done = await setupWebhook(ENV(), 'https://w.example', ok);
+  assert.deepEqual(done, { ok: true, status: 200, webhook: 'https://w.example/telegram' });
+  assert.equal(calls[0].body.url, 'https://w.example/telegram');
+  assert.equal(calls[0].body.secret_token, 'secret-secret-secret');
+  assert.ok(!JSON.stringify(done).includes('test-token') && !JSON.stringify(done).includes('secret-secret'));
+
+  const missing = await setupWebhook(ENV({ TELEGRAM_BOT_TOKEN: '', WEBHOOK_SECRET: '' }), 'https://w.example', ok);
+  assert.deepEqual(missing.missing, ['TELEGRAM_BOT_TOKEN', 'WEBHOOK_SECRET']);
+  assert.equal((await setupWebhook(ENV({ WEBHOOK_SECRET: 'kisa' }), 'https://w.example', ok)).error, 'bad_webhook_secret');
+  assert.equal((await setupWebhook(ENV(), 'http://w.example', ok)).error, 'https_required');
+  const rejected = await setupWebhook(ENV(), 'https://w.example', async () => Response.json({ ok: false, description: 'Unauthorized' }));
+  assert.equal(rejected.error, 'telegram_rejected');
+  assert.equal(calls.length, 1, 'eksik ya da hatalı değerde Telegram çağrılmaz');
+});

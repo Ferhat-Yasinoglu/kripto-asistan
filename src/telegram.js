@@ -62,3 +62,29 @@ export const parseAmount = (text) => {
   const n = Number.parseFloat(String(text || '').replace(',', '.'));
   return Number.isFinite(n) && n > 0 && n < 1e9 ? n : null;
 };
+
+// Webhook'u Worker'ın kendi adresine kurar. Token ve gizli değer ortamdan okunur; yanıta hiçbiri yazılmaz.
+// Hedef her zaman bu Worker'ın /telegram yolu olduğu için tekrar çağrılması zararsızdır.
+export async function setupWebhook(env, origin, fetcher = fetch) {
+  const missing = [];
+  if (!env.TELEGRAM_BOT_TOKEN) missing.push('TELEGRAM_BOT_TOKEN');
+  if (!env.WEBHOOK_SECRET) missing.push('WEBHOOK_SECRET');
+  if (missing.length) return { ok: false, status: 400, error: 'missing_secrets', missing };
+  if (!/^[A-Za-z0-9_-]{16,256}$/.test(env.WEBHOOK_SECRET)) {
+    return { ok: false, status: 400, error: 'bad_webhook_secret', hint: 'WEBHOOK_SECRET: 16-256 karakter; yalnızca harf, rakam, _ ve -' };
+  }
+  if (!origin.startsWith('https://')) return { ok: false, status: 400, error: 'https_required' };
+  let body = {};
+  try {
+    const res = await fetcher(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: `${origin}/telegram`, secret_token: env.WEBHOOK_SECRET, allowed_updates: ['message'] }),
+    });
+    body = await res.json().catch(() => ({}));
+  } catch {
+    return { ok: false, status: 502, error: 'telegram_unreachable' };
+  }
+  if (!body.ok) return { ok: false, status: 502, error: 'telegram_rejected', description: String(body.description || '').slice(0, 200) };
+  return { ok: true, status: 200, webhook: `${origin}/telegram` };
+}
