@@ -32,10 +32,11 @@ Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nö
 | `/alim 50 2026-12-01 85000` | Fiyatı elle verirsin |
 | `/alimlar` | Alımların ve bekleme süreleri |
 | `/sil 2` | 2 numaralı alımı siler |
+| `/plan 3` | Düzenli alım günün ayın 3'ü; `/plan kapat` kapatır |
 | `/haber` | Son haberler |
 | `/sor …` | Sade dille açıklama (yapay zekâ anahtarı gerekir) |
 
-İngilizce karşılıkları da çalışır: `/status`, `/buy`, `/buys`, `/delete`, `/news`, `/ask`.
+İngilizce karşılıkları da çalışır: `/status`, `/buy`, `/buys`, `/delete`, `/plan`, `/news`, `/ask`.
 
 ## Kurulum
 
@@ -78,7 +79,7 @@ Komut satırını tercih edersen: `npm install`, `npx wrangler login`, `npx wran
 | `WEEK_THRESHOLD` | `15` | 7 günde ±% kaç oynarsa uyarsın |
 | `DIGEST_HOUR` | `8` | Günlük kontrolün yerel saati |
 | `WEEKLY_DIGEST_DAY` | `1` | Haftalık haber günü (1 = Pazartesi, 0 = kapalı) |
-| `SAVINGS_PLAN_DAY` | boş | Düzenli alım günün (1-28) |
+| `SAVINGS_PLAN_DAY` | boş | Düzenli alım günün (1-28); Telegram'dan `/plan` ile de ayarlanır |
 | `HOLDING_PERIOD_YEARS` | `1` | Bekleme süresi sayacı; `0` kapatır |
 | `NEWS_FEEDS` | dört besleme | Virgülle ayrılmış `https://` RSS/Atom adresleri |
 | `WATCH_KEYWORDS` | bkz. `src/config.js` | Başlıkta geçince aynı gün bildirilecek kelimeler |

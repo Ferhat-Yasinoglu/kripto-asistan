@@ -17,6 +17,9 @@ export const saveSeen = (kv, ids) => put(kv, 'seen', ids.slice(-400));
 // Sahiplik kaydı: { chatId }
 export const loadSetup = (kv) => get(kv, 'setup', {});
 export const saveSetup = (kv, value) => put(kv, 'setup', value);
+// Telegram'dan değiştirilen ayarlar: { savingsPlanDay }
+export const loadSettings = (kv) => get(kv, 'settings', {});
+export const saveSettings = (kv, value) => put(kv, 'settings', value);
 export const loadMeta = (kv) => get(kv, 'meta', {});
 export const saveMeta = (kv, value) => put(kv, 'meta', value);
 export const loadWebhook = (kv) => get(kv, 'webhook', null);

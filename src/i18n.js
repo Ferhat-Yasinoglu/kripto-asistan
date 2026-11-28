@@ -13,6 +13,7 @@ const tr = {
     '/alimlar — alımların ve bekleme süreleri',
     '/sil 2 — 2 numaralı alımı sil',
     '/haber — son haberler',
+    '/plan 3 — düzenli alım günün ayın 3\'ü; iki gün önce ve o gün hatırlatırım',
     '/sor soru — bir şeyi sade dille açıklat (yapay zekâ anahtarı gerekir)',
   ].join('\n'),
   claimed: '✅ Kurulum tamam. Bu bot artık yalnızca bu sohbete yanıt verir.',
@@ -46,6 +47,9 @@ const tr = {
   aiOff: 'Bu özellik için bir yapay zekâ anahtarı (ANTHROPIC_API_KEY) tanımlanmalı. Onsuz fiyat uyarıları, hatırlatmalar ve haber başlıkları çalışmaya devam eder.',
   aiFailed: 'Şu an yanıt üretemiyorum; biraz sonra yeniden dene.',
   askUsage: 'Kullanım: <code>/sor Haltefrist ne demek?</code>',
+  planUsage: 'Kullanım: <code>/plan 3</code> (ayın 1-28. günü) ya da <code>/plan kapat</code>',
+  planSet: (day) => `Düzenli alım günün: her ayın ${day}. günü. İki gün önce ve o gün hatırlatacağım.`,
+  planOff: 'Düzenli alım hatırlatması kapalı. Açmak için: <code>/plan 3</code>',
 };
 
 const en = {
@@ -60,6 +64,7 @@ const en = {
     '/buys — your purchases and holding periods',
     '/delete 2 — delete purchase no. 2',
     '/news — latest news',
+    '/plan 3 — your regular purchase day is the 3rd; I remind you two days before and on the day',
     '/ask question — plain-language explanation (needs an AI key)',
   ].join('\n'),
   claimed: '✅ Setup complete. This bot now answers only this chat.',
@@ -93,6 +98,9 @@ const en = {
   aiOff: 'This feature needs an AI key (ANTHROPIC_API_KEY). Price alerts, reminders and headlines keep working without it.',
   aiFailed: 'I cannot produce an answer right now; try again shortly.',
   askUsage: 'Usage: <code>/ask What is a holding period?</code>',
+  planUsage: 'Usage: <code>/plan 3</code> (day 1-28 of the month) or <code>/plan off</code>',
+  planSet: (day) => `Your regular purchase day: day ${day} of each month. I will remind you two days before and on the day.`,
+  planOff: 'Regular purchase reminders are off. To turn on: <code>/plan 3</code>',
 };
 
 const ALL = { tr, en };

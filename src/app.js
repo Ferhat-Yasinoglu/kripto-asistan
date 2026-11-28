@@ -12,6 +12,16 @@ import { send, parseCommand, parseAmount } from './telegram.js';
 import * as ai from './ai.js';
 import { ownerChat, claimOwner } from './setup.js';
 
+// Telegram'dan verilen ayar, wrangler.toml'daki varsayılanın önüne geçer.
+async function loadConfig(env) {
+  const cfg = readConfig(env);
+  if (!env.STATE) return cfg;
+  const settings = await state.loadSettings(env.STATE);
+  if (settings.savingsPlanDay === 0) cfg.savingsPlanDay = null;
+  else if (Number.isInteger(settings.savingsPlanDay)) cfg.savingsPlanDay = settings.savingsPlanDay;
+  return cfg;
+}
+
 function contextLine(cfg, f, market, summary) {
   const parts = [`${cfg.coin}: ${market ? f.money(market.price) : '?'}`];
   if (market) parts.push(`24h ${f.pct(market.change24h)}`, `7d ${f.pct(market.change7d)}`);
@@ -30,7 +40,7 @@ function buyView(p, f) {
 export async function runScheduled(env, deps = {}) {
   const fetcher = deps.fetch || fetch;
   const now = deps.now ?? Date.now();
-  const cfg = readConfig(env);
+  const cfg = await loadConfig(env);
   const owner = cfg.hasTelegram && env.STATE ? await ownerChat(env) : null;
   if (!owner) return { skipped: 'telegram' };
   const t = strings(cfg.lang);
@@ -90,7 +100,7 @@ export async function runScheduled(env, deps = {}) {
 export async function handleMessage(env, message, deps = {}) {
   const fetcher = deps.fetch || fetch;
   const now = deps.now ?? Date.now();
-  const cfg = readConfig(env);
+  const cfg = await loadConfig(env);
   const t = strings(cfg.lang);
   const f = formatters(cfg);
   const chatId = String(message?.chat?.id ?? '');
@@ -166,6 +176,20 @@ export async function handleMessage(env, message, deps = {}) {
       const picked = selectNews(items, [], cfg, now, { maxAgeDays: 3 });
       if (!picked.top.length) return reply(t.newsNone);
       return reply(`${t.newsNow}\n${newsLines(picked.top)}\n\n<i>${t.newsNote}</i>`);
+    }
+
+    case 'plan': {
+      const arg = (cmd.args[0] || '').toLowerCase();
+      if (!arg) return reply(cfg.savingsPlanDay ? t.planSet(cfg.savingsPlanDay) : t.planOff);
+      const settings = await state.loadSettings(env.STATE);
+      if (['kapat', 'off', '0'].includes(arg)) {
+        await state.saveSettings(env.STATE, { ...settings, savingsPlanDay: 0 });
+        return reply(t.planOff);
+      }
+      const day = /^\d{1,2}$/.test(arg) ? Number(arg) : 0;
+      if (day < 1 || day > 28) return reply(t.planUsage);
+      await state.saveSettings(env.STATE, { ...settings, savingsPlanDay: day });
+      return reply(t.planSet(day));
     }
 
     case 'ask': {

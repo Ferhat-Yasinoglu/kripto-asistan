@@ -137,6 +137,28 @@ test('komut: geçmiş fiyat bulunamazsa elle girmeyi ister; yapay zekâ anahtar�
   assert.match(await handleMessage(env, msg('/xyz'), { fetch: net.fetcher, now: NOW }), /tanımıyorum/);
 });
 
+test('komut: /plan düzenli alım gününü kaydeder ve hatırlatma buna göre gelir', async () => {
+  const env = ENV();
+  const net = fakeNet();
+  const deps = { fetch: net.fetcher, now: NOW };
+  assert.match(await handleMessage(env, msg('/plan'), deps), /hatırlatması kapalı/);
+  assert.match(await handleMessage(env, msg('/plan 31'), deps), /Kullanım/);
+  assert.match(await handleMessage(env, msg('/plan abc'), deps), /Kullanım/);
+  assert.match(await handleMessage(env, msg('/plan 2'), deps), /her ayın 2\. günü/);
+  assert.match(await handleMessage(env, msg('/plan'), deps), /her ayın 2\. günü/);
+  assert.deepEqual(env.STATE.dump('settings'), { savingsPlanDay: 2 });
+
+  const before = net.sent.length;
+  await runScheduled(env, { fetch: net.fetcher, now: NOW }); // 30 Kasım: iki gün sonra ayın 2'si
+  assert.match(net.sent[before].text, /iki gün sonra/);
+
+  // Kapatmak, wrangler.toml'daki varsayılanı da geçersiz kılar.
+  const preset = ENV({ SAVINGS_PLAN_DAY: '5' });
+  assert.match(await handleMessage(preset, msg('/plan'), deps), /her ayın 5\. günü/);
+  assert.match(await handleMessage(preset, msg('/plan kapat'), deps), /kapalı/);
+  assert.match(await handleMessage(preset, msg('/plan'), deps), /kapalı/);
+});
+
 test('komut: İngilizce arayüz', async () => {
   const net = fakeNet();
   const text = await handleMessage(ENV({ LANGUAGE: 'en' }), msg('/help'), { fetch: net.fetcher, now: NOW });
