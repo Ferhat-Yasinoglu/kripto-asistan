@@ -159,6 +159,8 @@ tek kullanıcılı kipte bu depoyu açar.
 `/tr/test` (ve `/de/test`, `/en/test`, `/fa/test`) adresinde bir deneme masası vardır: bir kural seçersin, geçmiş
 fiyatlarda ne olduğunu hesaplar. **Al-sat önerisi değildir; yalnızca geçmiş veride hesap yapar ve geleceği söylemez.**
 
+![Strateji test masası: solda ayarlar (coin, günlük ya da haftalık veri, kural, pencereler), sağda sonuç kutuları, «sade dille» özet ve kuralla al-tut'u yan yana gösteren paranın değeri grafiği](docs/test-masasi.png)
+
 - **Kurallar:** ortalama kesişimi (SMA ya da EMA), RSI, Bollinger bantları, MACD, al-tut ve düzenli alım (ayda ya da
   haftada bir sabit tutar). Bütün pencereler ve eşikler ayarlanır.
 - **Para ve masraf:** başlangıç sermayesi, komisyon, fiyat kayması; isteğe bağlı zarar-kes, izleyen zarar-kes ve kâr-al.
@@ -290,7 +292,8 @@ Test masasının referans değerlerini yeniden üretmek için (isteğe bağlı; 
 `OHLC` yanıtlarıdır (`interval=1440` ve `interval=10080`).
 
 README görselleri `docs/kaynak/` altındaki HTML dosyalarının ekran görüntüleridir; örnek mesajlar botun kendi
-metinlerinden üretilir.
+metinlerinden üretilir. `docs/test-masasi.png` ise test masasının kendi sayfasıdır (Kraken'in haftalık BTC/EUR mumlarıyla,
+`/tr/test?c=bitcoin&tf=w&s=ma&f=10&l=30`, 1280 piksel genişlikte).
 
 Yeni dil eklemek için `src/i18n.js` (bot) ve `src/site.js` (tanıtım sayfası) içine birer blok, `src/backtest/lang/` altına bir dosya eklemek yeter. Katkılarda tek kural: araç al-sat yönlendirmesi yapmaz.
 
