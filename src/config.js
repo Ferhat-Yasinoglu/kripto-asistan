@@ -1,11 +1,15 @@
 // Ortam değişkenlerini tek yerde okur ve doğrular. Gizli değerler de buradan geçer ama hiçbir yere yazılmaz.
 
+// Zamanlayıcılar; wrangler.toml'daki [triggers] ile aynı olmalı (sınama denetler).
+export const MARKET_CRON = '2,17,32,47 * * * *';
+export const NEWS_CRON = '9,24,39,54 * * * *';
+
 // Haber kaynakları: dünya geneli (İngilizce), Almanca, Türkçe, Farsça yayınlar ve borsa duyuruları.
 // «binance:<katalog>» Binance'in duyuru sayfasıdır (48: yeni listelemeler, 161: listeden çıkarmalar).
 // Kaynaklar her turda gruplar hâlinde sırayla okunur; yanıt vermeyen kaynak öbürlerini etkilemez.
+// Liste canlıda doğrulanmıştır (`/health?feeds=1`); Worker'dan okunamayan kaynaklar buraya alınmaz.
 export const DEFAULT_FEEDS = [
   'https://cointelegraph.com/rss',
-  'https://www.coindesk.com/arc/outboundfeeds/rss/',
   'https://decrypt.co/feed',
   'https://www.theblock.co/rss.xml',
   'https://cryptoslate.com/feed/',

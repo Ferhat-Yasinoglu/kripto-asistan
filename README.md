@@ -5,13 +5,13 @@ Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nö
 
 ![Kripto Asistan: «Sakin bir nöbetçi. Sen biriktir; o izlesin, gerektiğinde haber versin.» Yanında örnek bir Telegram sohbeti: fiyat uyarısı, plan hatırlatması ve /alim 50 komutu](docs/kapak.png)
 
-**[Telegram'da aç: @fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot)** · **[Canlı site](https://kripto-asistan.fyajan.com/)** · [Kendi kopyanı kur](#kurulum)
+**[Telegram'da aç: @fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot)** · **[Canlı site](https://kripto-asistan.fyajan.com/)** · **[Strateji test masası](https://kripto-asistan.fyajan.com/tr/test)** · [Kendi kopyanı kur](#kurulum)
 
 Bot herkese açık: Telegram'da «Başlat»a basman yeter; hesap, e-posta ya da şifre gerekmez. Sakladığı tek şey sohbet
 numaran ve senin yazdığın alımlardır; `/unut` hepsini siler.
 
 **İçindekiler:** [Örnek mesajlar](#örnek-mesajlar) · [Kimin için](#kimin-için) · [Ne yapar](#ne-yapar) · [Ne yapmaz](#ne-yapmaz) · [Komutlar](#komutlar) · [Kurulum](#kurulum) ·
-[Ortak kip](#ortak-kip-isteğe-bağlı) · [Tanıtım sayfası](#tanıtım-sayfası) · [Ayarlar](#ayarlar) · [Veriler nereye gider](#veriler-nereye-gider) ·
+[Ortak kip](#ortak-kip-isteğe-bağlı) · [Tanıtım sayfası](#tanıtım-sayfası) · [Strateji test masası](#strateji-test-masası) · [Ayarlar](#ayarlar) · [Veriler nereye gider](#veriler-nereye-gider) ·
 [Nasıl çalışır](#nasıl-çalışır) · [Geliştirme](#geliştirme) · [English](#english) · [Lisans](#lisans--license)
 
 | | |
@@ -44,12 +44,14 @@ sabah özetini `/ozet kapat` ile durdurabilirsin.
   24 saatte ya da 7 günde belirlediğin orandan fazla oynarsa haber verir; aynı anda oynayan coinler tek mesajda toplanır.
 - **Piyasa geneli:** Piyasanın toplam değeri sert oynarsa ya da USDT/USDC 1 dolardan saparsa uyarır. `/piyasa` toplam
   değerin değişimini, Bitcoin'in payını, korku-açgözlülük göstergesini ve ilk 100 coin içinde en çok oynayanları gösterir.
-- **Acil haberler:** Dünya genelinde on bir yayını (İngilizce, Almanca, Türkçe, Farsça) ve Binance'in listeleme ve
+- **Acil haberler:** Dünya genelinde on yayını (İngilizce, Almanca, Türkçe, Farsça) ve Binance'in listeleme ve
   listeden çıkarma duyurularını tarar. Hack, iflas, çekimlerin durdurulması, yasak ve listeden çıkarma gibi haberleri
   çeyrek saat içinde gönderir (günde en çok altı).
 - **Günlük özet:** Her sabah fiyatlar, piyasanın durumu ve öne çıkan beş haber; önemli olanlar önde.
 - **Plan hatırlatmaları:** Düzenli alım günün, alımlarının bekleme süresinin dolduğu gün, yıl başında işlem dökümü.
 - **Birikim özeti:** Elle girdiğin alımlardan toplam yatırımı, ortalama maliyeti ve güncel değeri hesaplar.
+- **Strateji test masası:** Bir alım-satım kuralının ya da düzenli alım planının geçmiş fiyatlarda ne sonuç verdiğini
+  sitede dener; al-tut ile karşılaştırır ve sonucu sade dille anlatır. Ayrıntısı [aşağıda](#strateji-test-masası).
 - **Açıklama (isteğe bağlı):** Bir yapay zekâ anahtarı girersen haberleri sade dille özetler ve sorularını yanıtlar.
   Anahtar olmadan öbür her şey ücretsiz çalışır.
 
@@ -75,12 +77,13 @@ sabah özetini `/ozet kapat` ile durdurabilirsin.
 | `/haber` | Son haberler |
 | `/piyasa` | Piyasanın geneli ve en çok oynayan coinler |
 | `/ozet` | Günlük özet şimdi; `/ozet kapat` sabah özetini durdurur, `/ozet ac` açar |
+| `/test` | Strateji test masasının adresini verir |
 | `/sor …` | Sade dille açıklama (yapay zekâ anahtarı gerekir; ortak kipte kapalı) |
 | `/unut` | Bütün kayıtlarını siler ve bildirimleri durdurur (yalnızca ortak kipte) |
 | `/dil de` | Dili değiştirir: `tr`, `de`, `en`, `fa` |
 | `/yardim` | Komut listesi |
 
-İngilizce karşılıkları da çalışır: `/status`, `/buy`, `/buys`, `/delete`, `/plan`, `/news`, `/market`, `/brief`, `/ask`,
+İngilizce karşılıkları da çalışır: `/status`, `/buy`, `/buys`, `/delete`, `/plan`, `/news`, `/market`, `/brief`, `/test`, `/ask`,
 `/forget`, `/lang`, `/help`. Almancaları: `/kauf`, `/kaeufe`, `/loeschen`, `/nachrichten`, `/markt`, `/ueberblick`, `/frage`,
 `/vergessen`, `/sprache`, `/hilfe`.
 
@@ -151,6 +154,41 @@ tek kullanıcılı kipte bu depoyu açar.
 
 ![Tanıtım sayfası: siyah zemin, altın başlık, «Telegram'da aç» düğmesi, dört özellik kartı, «ne yapmaz» ve «hangi veriyi saklar» listeleri](docs/tanitim.png)
 
+## Strateji test masası
+
+`/tr/test` (ve `/de/test`, `/en/test`, `/fa/test`) adresinde bir deneme masası vardır: bir kural seçersin, geçmiş
+fiyatlarda ne olduğunu hesaplar. **Al-sat önerisi değildir; yalnızca geçmiş veride hesap yapar ve geleceği söylemez.**
+
+- **Kurallar:** ortalama kesişimi (SMA ya da EMA), RSI, Bollinger bantları, MACD, al-tut ve düzenli alım (ayda ya da
+  haftada bir sabit tutar). Bütün pencereler ve eşikler ayarlanır.
+- **Para ve masraf:** başlangıç sermayesi, komisyon, fiyat kayması; isteğe bağlı zarar-kes, izleyen zarar-kes ve kâr-al.
+- **Sonuç:** son değer, toplam ve yıllık getiri, en büyük düşüş ve süresi, kazanma oranı, Sharpe, Sortino, Calmar,
+  Omega, kâr faktörü, işlem listesi, yıl yıl getiriler; her biri al-tut ile yan yana. Altında «sade dille» bir özet:
+  ne kazandırdı, en kötü anda ne kadar eridi, masraflar ne götürdü, kaç işlemden çıkıyor bu sonuç.
+- **Grafikler:** paranın değeri, tepeden düşüş, fiyat üzerinde alış-satış işaretleri ve gösterge çizgileri. Üzerine
+  gelince ya da dokununca o günün değerleri görünür. Hepsi SVG ve CSS'tir; sayfada betik yoktur.
+- **Yakın ayarlar:** istenirse komşu ayarlar da denenir ve bir ısı haritasında gösterilir. Dönem ikiye bölünür: ilk
+  bölümde en iyi çıkan ayarın ikinci bölümde ne yaptığı yazılır. Amaç «en iyi ayarı» bulmak değil, geçmişe uydurmanın
+  ne kadar yanıltıcı olduğunu göstermektir.
+- **Bekleme süreleri:** «herhangi bir gün alıp 1 ay, 3 ay, 1 yıl bekleseydin» tablosu (kaç başlangıç artıda bitti,
+  ortanca, en kötü, en iyi).
+- **Veri:** Kraken'in herkese açık mumları. Günlük veri yaklaşık son iki yılı, haftalık veri coinin Kraken'de
+  listelendiği günden bugünü kapsar (Kraken istek başına en çok 720 mum verir). Henüz kapanmamış mum hesaba girmez.
+- **Kendi verin:** hisse, endeks ya da başka bir coin için içinde tarih ve kapanış sütunu olan bir CSV yüklenebilir
+  (en çok 400 KB, son 3000 satır). Dosya bellekte okunur, hiçbir yere yazılmaz.
+- **Adres = ayarlar:** her test kendi adresinde durur (`/tr/test?c=bitcoin&tf=w&s=ma&f=20&l=50`); kaydedilebilir ve
+  paylaşılabilir. Yüklenen dosyayla yapılan testin adresi olmaz.
+
+**Hesap nasıl doğrulandı:** Kurallar ve ölçütler, açık kaynaklı [vectorbt](https://github.com/polakowo/vectorbt)
+kütüphanesinin varsayılanlarıyla aynı sonucu verecek biçimde yazıldı. `tools/vectorbt-referans.py` vectorbt'i gerçek
+Kraken verisiyle çalıştırıp `test/fixtures/vectorbt-referans.json` dosyasını üretir; sınamalar göstergeleri, sinyalleri,
+her emri, her işlemi, değer eğrisini ve ölçütleri bu dosyayla karşılaştırır (göreli fark en çok 10⁻⁹). Bu depoda
+vectorbt'in kodu yoktur: vectorbt Python ile yazılmıştır ve lisansı (Apache 2.0 + Commons Clause) MIT lisanslı bir
+depoya kod aktarmaya uygun değildir; buradaki uygulama bağımsızdır.
+
+Varsayımlar sayfanın altında da yazar: işlem sinyal mumunun kapanışından ve paranın tamamıyla yapılır, açığa satış ve
+kaldıraç yoktur, vergi hesaba katılmaz, RSI basit ortalamayla hesaplanır.
+
 ## Ayarlar
 
 `wrangler.toml` içindeki `[vars]` bölümünden ya da Cloudflare panosundan (Worker → Settings → Variables and Secrets)
@@ -185,6 +223,9 @@ değişir. Dosyayı değiştirdiysen yeniden yayına al; panodan eklenen değiş
 - **Sende kalır:** Alım kayıtların, kendi Cloudflare hesabındaki KV deposunda durur. Ortak kipte kullanıcıların
   sohbet numaraları ve alımları da botu işletenin KV deposunda durur.
 - **CoinGecko, yanıt vermezse Kraken:** Yalnızca coin adı ve para birimi (fiyat ve piyasa geneli sorgusu).
+- **Kraken (test masası):** Geçmiş mumlar için yalnızca coin, para birimi ve mum aralığı. Yanıt yarım saat, üretilen
+  sayfa on dakika Cloudflare'in geçici önbelleğinde durur; ziyaretçiye ait hiçbir şey saklanmaz.
+- **Yüklenen CSV dosyası:** Yalnızca o isteğin belleğinde okunur; KV'ye, önbelleğe ya da başka bir yere yazılmaz.
 - **alternative.me:** Korku-açgözlülük göstergesi için parametresiz bir istek.
 - **Haber siteleri ve Binance duyuruları:** Yalnızca besleme ya da duyuru adresine istek.
 - **Telegram:** Sana gönderilen mesajlar.
@@ -210,6 +251,8 @@ Telegram'dan gelen mesajlar `/telegram` adresine düşer ve gizli bir başlıkla
 | Adres | Ne yapar |
 | --- | --- |
 | `GET /` | Tanıtım sayfası (betiksiz, dış kaynaksız) |
+| `GET /{dil}/test` | Strateji test masası; ayarlar adrestedir, kurallı olmayan adres kurallısına yönlenir |
+| `POST /{dil}/test` | Yüklenen CSV dosyasıyla test (en çok 400 KB; dosya saklanmaz) |
 | `GET /health` | Kurulum durumu; gizli değer içermez |
 | `GET /setup` | Telegram webhook'unu bu Worker'a bağlar; botun açıklamasını ve komut menüsünü yazar |
 | `POST /telegram` | Telegram webhook'u |
@@ -226,7 +269,12 @@ Telegram'dan gelen mesajlar `/telegram` adresine düşer ve gizli bir başlıkla
 | `src/ai.js` | İsteğe bağlı yapay zekâ özeti |
 | `src/telegram.js`, `src/setup.js` | Telegram API, webhook kurulumu, sahiplik |
 | `src/profile.js` | Botun Telegram profili: açıklama ve komut menüsü, dört dilde |
-| `src/site.js` | Tanıtım sayfası |
+| `src/site.js`, `src/shell.js` | Tanıtım sayfası ve sayfaların ortak kabuğu (renkler, pusula işareti) |
+| `src/backtest/indicators.js`, `engine.js`, `metrics.js` | Göstergeler, işlem simülasyonu, sonuç ölçütleri |
+| `src/backtest/strategies.js`, `run.js` | Ayarların okunması ve sınırlanması, kurallar, test koşusu, parametre taraması |
+| `src/backtest/data.js` | Kraken mumları, önbellek, CSV okuma |
+| `src/backtest/page.js`, `chart.js`, `format.js`, `route.js` | Sayfa, SVG grafikler, sayı biçimleri, istekler |
+| `src/backtest/lang/` | Test masasının metinleri, dört dilde |
 | `src/i18n.js`, `src/config.js`, `src/state.js`, `src/time.js` | Metinler, ayarlar, KV, tarih yardımcıları |
 
 ## Geliştirme
@@ -237,10 +285,14 @@ npx wrangler deploy --dry-run # paket kontrolü
 npm run dev                   # yerelde; zamanlanmış işi denemek için: curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"
 ```
 
+Test masasının referans değerlerini yeniden üretmek için (isteğe bağlı; Python ve `pip install vectorbt` gerekir):
+`python tools/vectorbt-referans.py günlük.json haftalık.json test/fixtures/vectorbt-referans.json` — girdiler Kraken'in
+`OHLC` yanıtlarıdır (`interval=1440` ve `interval=10080`).
+
 README görselleri `docs/kaynak/` altındaki HTML dosyalarının ekran görüntüleridir; örnek mesajlar botun kendi
 metinlerinden üretilir.
 
-Yeni dil eklemek için `src/i18n.js` (bot) ve `src/site.js` (tanıtım sayfası) içine birer blok eklemek yeter. Katkılarda tek kural: araç al-sat yönlendirmesi yapmaz.
+Yeni dil eklemek için `src/i18n.js` (bot) ve `src/site.js` (tanıtım sayfası) içine birer blok, `src/backtest/lang/` altına bir dosya eklemek yeter. Katkılarda tek kural: araç al-sat yönlendirmesi yapmaz.
 
 ---
 
@@ -255,17 +307,26 @@ tells you when something matters. **It never gives buy/sell signals or price pre
   24 hours or 7 days (grouped into one message). Log a purchase in another coin with `/buy 50 eth`.
 - **Market-wide alerts** when total market value swings or USDT/USDC drifts from 1 dollar; `/market` shows total value,
   Bitcoin's share, the fear and greed index and the biggest movers in the top 100.
-- **News:** eleven publications in four languages plus Binance listing and delisting announcements, checked every
+- **News:** ten publications in four languages plus Binance listing and delisting announcements, checked every
   fifteen minutes. Urgent items (hacks, insolvencies, halted withdrawals, bans, delistings) go out at once, at most six
   a day; everything else comes in a morning brief with prices and the state of the market (`/brief off` stops it).
 - **Plan reminders:** your regular purchase day, the day a purchase completes its holding period, a yearly statement nudge.
 - **Savings summary** from purchases you log by hand: invested, average cost, current value.
+- **Strategy test desk** on the site (`/en/test`): try a moving-average crossover, RSI, Bollinger or MACD rule, or a
+  regular savings plan, on past prices; compare it with buy-and-hold and read the result in plain language. Set capital,
+  fee, slippage, stop-loss and take-profit; see equity, drawdown and trade charts, a full metric table, a heatmap of
+  neighbouring settings with an out-of-sample check, and a table of every possible holding period. Data comes from
+  Kraken's public candles (daily: about two years; weekly: since listing) or from a CSV file you upload (read in memory,
+  never stored). The page has no scripts. It describes the past only and never suggests a trade. The numbers are checked
+  against [vectorbt](https://github.com/polakowo/vectorbt) output on real data; the implementation here is independent
+  and contains no vectorbt code.
 - **Optional AI explanations** if you add an Anthropic API key. Everything else works for free without it.
 
 It does not connect to any exchange and never asks for passwords, API keys or seed phrases. The holding period is only a
 counter you configure; it is not tax advice, and rules differ by country and change.
 
-Commands: `/status`, `/buy 50`, `/buy 50 2026-12-01 [price]`, `/buys`, `/delete 2`, `/plan 3`, `/news`, `/ask …`, `/help`;
+Commands: `/status`, `/buy 50`, `/buy 50 2026-12-01 [price]`, `/buys`, `/delete 2`, `/plan 3`, `/news`, `/market`, `/brief`,
+`/test`, `/ask …`, `/help`;
 in shared mode also `/forget`.
 
 By default each deployment serves one person: your own Cloudflare account and your own Telegram bot. No computer needed:

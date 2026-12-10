@@ -12,6 +12,7 @@ import { strings, formatters, esc, LANGS, pickLang } from './i18n.js';
 import { send, parseCommand, parseAmount } from './telegram.js';
 import * as ai from './ai.js';
 import { ownerChat, claimOwner } from './setup.js';
+import { deskText } from './backtest/lang/index.js';
 
 // Telegram'dan verilen ayar, wrangler.toml'daki varsayılanın önüne geçer.
 // scope: ortak kipte kullanıcının sohbet numarası (ayarlar kişiye özeldir); tek kullanıcılı kipte null.
@@ -402,6 +403,12 @@ export async function handleMessage(env, message, deps = {}) {
       await state.saveSettings(env.STATE, { ...(await state.loadSettings(env.STATE, scope)), lang: want }, scope);
       t = strings(want);
       return reply(`${t.langSet}\n\n${t.help}${publicMode ? `\n${t.forgetHelp}` : ''}`);
+    }
+
+    case 'test': {
+      // Strateji test masası bir web sayfasıdır; bot yalnızca kullanıcının dilindeki adresi verir.
+      if (!deps.origin) return reply(t.unknown);
+      return reply(deskText(cfg.lang).botTest({ url: `${deps.origin}/${cfg.lang}/test` }));
     }
 
     case 'forget': {

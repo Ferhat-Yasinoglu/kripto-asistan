@@ -565,7 +565,9 @@ test('komut: /piyasa, /ozet ve /haber saklanan ölçümden ve havuzdan çalış�
 });
 
 test('worker: zamanlayıcı türü, kaynak durumu ve sitede piyasa satırı', async () => {
-  const { MARKET_CRON, NEWS_CRON } = await import('../src/index.js');
+  const { MARKET_CRON, NEWS_CRON } = await import('../src/config.js');
+  // Giriş dosyası yalnızca varsayılan nesneyi dışa verir; başka dışa verme wrangler dev'i başlatmaz.
+  assert.deepEqual(Object.keys(await import('../src/index.js')), ['default']);
   const { readFileSync } = await import('node:fs');
   const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
   assert.ok(toml.includes(`"${MARKET_CRON}"`) && toml.includes(`"${NEWS_CRON}"`), 'wrangler.toml ile kod aynı zamanlayıcıları kullanır');

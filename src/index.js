@@ -1,12 +1,15 @@
 // Cloudflare Worker giriş noktası.
-//   scheduled → saatte bir fiyat, günde bir hatırlatma ve haber kontrolü
+//   scheduled → çeyrek saatte bir fiyat/piyasa turu ve haber turu (iki ayrı zamanlayıcı)
 //   POST /telegram → Telegram webhook'u (gizli başlıkla doğrulanır)
 //   GET / → tanıtım sayfası (tarayıcının dilinde); /tr /de /en /fa → o dilde
+//   GET|POST /{dil}/test → strateji test masası (geçmiş veride deneme; betiksiz sayfa)
 //   GET /health → kurulum durumu (gizli değer içermez)
 //   GET /setup → Telegram webhook'unu bu Worker'a bağlar (gizli değeri kendisi üretir, KV'de saklar)
 //                ve botun profilini (açıklama, komut menüsü) dört dilde yazar
+// Bu dosya yalnızca varsayılan nesneyi dışa verir: Workers çalışma ortamı giriş dosyasındaki her
+// dışa vermeyi bir işleyici sayar, düz bir sabit yerelde (wrangler dev) başlangıç hatası verir.
 
-import { readConfig } from './config.js';
+import { readConfig, MARKET_CRON, NEWS_CRON } from './config.js';
 import { runScheduled, handleMessage } from './app.js';
 import { safeEqual, setupWebhook } from './telegram.js';
 import { loadWebhook, saveWebhook, loadFeedReport } from './state.js';
@@ -15,16 +18,13 @@ import { landingPage, preferredLang } from './site.js';
 import { setupProfile } from './profile.js';
 import { loadMarket } from './state.js';
 import { LANGS } from './i18n.js';
+import { testDesk } from './backtest/route.js';
 
 // /setup ile üretilen gizli değer önceliklidir; yoksa elle girilmiş WEBHOOK_SECRET kullanılır.
 async function webhookSecret(env) {
   const stored = env.STATE ? await loadWebhook(env.STATE) : null;
   return stored?.secret || env.WEBHOOK_SECRET || '';
 }
-
-// wrangler.toml'daki zamanlayıcılarla aynı olmalı.
-export const MARKET_CRON = '2,17,32,47 * * * *';
-export const NEWS_CRON = '9,24,39,54 * * * *';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -60,6 +60,21 @@ export default {
       });
     }
 
+    // Strateji test masası: /{dil}/test; dilsiz /test tarayıcının diline yönlenir.
+    const desk = url.pathname.match(/^\/(?:(tr|de|en|fa)\/)?test\/?$/);
+    if (desk && (request.method === 'GET' || request.method === 'POST')) {
+      if (!desk[1]) {
+        const lang = preferredLang(request.headers.get('accept-language'), readConfig(env).lang);
+        return new Response(null, { status: 302, headers: { location: `/${lang}/test${url.search}`, vary: 'Accept-Language', 'cache-control': 'no-store' } });
+      }
+      return testDesk(request, env, desk[1], { waitUntil: (p) => ctx.waitUntil(p) });
+    }
+
+    // Arama motorları ayar bileşimlerini tek tek gezmesin (her biri ayrı bir hesap demektir).
+    if (request.method === 'GET' && url.pathname === '/robots.txt') {
+      return new Response('User-agent: *\nDisallow: /*/test?\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+    }
+
     if (request.method === 'GET' && url.pathname === '/health') {
       const cfg = readConfig(env);
       const storage = Boolean(env.STATE);
@@ -92,7 +107,7 @@ export default {
       try { update = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
       const message = update?.message;
       if (message && typeof message.text === 'string') {
-        ctx.waitUntil(handleMessage(env, message).catch((error) => console.log(`message error: ${error?.name || 'unknown'}`)));
+        ctx.waitUntil(handleMessage(env, message, { origin: url.origin }).catch((error) => console.log(`message error: ${error?.name || 'unknown'}`)));
       }
       return json({ ok: true });
     }

@@ -54,6 +54,7 @@ const ALIASES = {
   nachrichten: 'news', frage: 'ask', vergessen: 'forget',
   piyasa: 'market', market: 'market', markt: 'market',
   ozet: 'brief', brief: 'brief', ueberblick: 'brief', uberblick: 'brief',
+  test: 'test', backtest: 'test', strateji: 'test', strategie: 'test',
 };
 
 export function parseCommand(text) {

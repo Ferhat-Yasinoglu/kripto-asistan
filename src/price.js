@@ -12,8 +12,8 @@ function headers(env) {
 }
 
 const KRAKEN = 'https://api.kraken.com/0/public/OHLC';
-const KRAKEN_COINS = { bitcoin: 'XBT', ethereum: 'ETH', solana: 'SOL', litecoin: 'LTC', cardano: 'ADA', ripple: 'XRP', binancecoin: 'BNB' };
-const KRAKEN_CURRENCIES = new Set(['eur', 'usd', 'gbp', 'chf']);
+export const KRAKEN_COINS = { bitcoin: 'XBT', ethereum: 'ETH', solana: 'SOL', litecoin: 'LTC', cardano: 'ADA', ripple: 'XRP', binancecoin: 'BNB' };
+export const KRAKEN_CURRENCIES = new Set(['eur', 'usd', 'gbp', 'chf']);
 
 function krakenPair(cfg, coin) {
   const base = KRAKEN_COINS[coin];
