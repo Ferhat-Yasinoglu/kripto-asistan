@@ -5,7 +5,9 @@ Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nö
 
 ![Kripto Asistan: «Sakin bir nöbetçi. Sen biriktir; o izlesin, gerektiğinde haber versin.» Yanında örnek bir Telegram sohbeti: fiyat uyarısı, plan hatırlatması ve /alim 50 komutu](docs/kapak.png)
 
-**[Telegram'da aç: @fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot)** · **[Canlı site](https://kripto-asistan.fyajan.com/)** · **[Strateji test masası](https://kripto-asistan.fyajan.com/tr/test)** · [Kendi kopyanı kur](#kurulum)
+🌐 **Canlı site: [https://kripto-asistan.fyajan.com/](https://kripto-asistan.fyajan.com/)**
+
+**[Telegram'da aç: @fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot)** · **[Strateji test masası](https://kripto-asistan.fyajan.com/tr/test)** · [Kendi kopyanı kur](#kurulum)
 
 Bot herkese açık: Telegram'da «Başlat»a basman yeter; hesap, e-posta ya da şifre gerekmez. Sakladığı tek şey sohbet
 numaran ve senin yazdığın alımlardır; `/unut` hepsini siler.
@@ -19,6 +21,7 @@ numaran ve senin yazdığın alımlardır; `/unut` hepsini siler.
 | **Ne** | Tek bir Cloudflare Worker ve bir Telegram botu |
 | **Kimin için** | Bitcoin'i düzenli alıp uzun süre tutan, konuya yeni biri |
 | **Maliyet** | Ücretsiz Cloudflare planı yeter; yapay zekâ özeti isteğe bağlı ve ücretlidir |
+| **Canlı site** | [https://kripto-asistan.fyajan.com/](https://kripto-asistan.fyajan.com/) (dört dil; strateji test masası `/tr/test`) |
 | **Hemen dene** | [@fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot) (ortak kip, en çok 40 kullanıcı) |
 | **Kendi kopyan** | Bilgisayarsız, telefonun tarayıcısından altı adım |
 | **Diller** | Türkçe, Almanca, İngilizce ve Farsça (bot ve site) |
@@ -144,7 +147,7 @@ tanıtım sayfası gösterir. İkisi de Cloudflare panosundan düz değişken ol
 ## Tanıtım sayfası
 
 Worker'ın ana adresi (`https://…workers.dev/`) aracı anlatan tek sayfalık bir tanıtım gösterir. Ortak kipte düğme botu,
-tek kullanıcılı kipte bu depoyu açar.
+tek kullanıcılı kipte bu depoyu açar. Bu deponun canlı sayfası: [https://kripto-asistan.fyajan.com/](https://kripto-asistan.fyajan.com/).
 
 - **Dört dil:** `/` tarayıcının diline göre açılır; `/tr`, `/de`, `/en`, `/fa` doğrudan o dilde. Farsça sağdan sola dizilir.
 - **Canlı fiyat şeridi:** İzlenen her coin için botun saatte bir ölçtüğü fiyatı, 24 saatlik ve 7 günlük değişimi gösterir. Sayfa dışarıya istek
@@ -301,7 +304,7 @@ Yeni dil eklemek için `src/i18n.js` (bot) ve `src/site.js` (tanıtım sayfası)
 
 ## English
 
-**Try it:** [@fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot) · [live site](https://kripto-asistan.fyajan.com/)
+**Live site: [https://kripto-asistan.fyajan.com/](https://kripto-asistan.fyajan.com/)** · **Try it:** [@fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot) · [strategy test desk](https://kripto-asistan.fyajan.com/en/test)
 
 A small Telegram watchdog for people who save in Bitcoin. It watches the price, news headlines and your own plan, and
 tells you when something matters. **It never gives buy/sell signals or price predictions.**
