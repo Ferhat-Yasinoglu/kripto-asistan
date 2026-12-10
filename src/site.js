@@ -5,6 +5,7 @@
 
 import { esc, strings, formatters, LANGS } from './i18n.js';
 import { symbolOf } from './config.js';
+import { moodKey } from './overview.js';
 
 const REPO = 'https://github.com/Ferhat-Yasinoglu/kripto-asistan';
 const attr = (s) => esc(s).replace(/"/g, '&quot;');
@@ -15,7 +16,7 @@ const TEXT = {
     kicker: 'Fiyat · Haber · Plan',
     heroKicker: 'Biriktirenler için',
     lead: 'Bitcoin ve dört büyük coinin fiyatını, haberleri ve senin planını izler; önemli bir şey olduğunda Telegram’dan haber verir.',
-    headline: 'Sakin bir nöbetçi.',
+    headline: 'Uyanık bir nöbetçi.',
     subline: 'Sen biriktir; o izlesin, gerektiğinde haber versin.',
     doesHead: 'Dört iş, başka bir şey değil.',
     notHead: 'Sana ne yapacağını söylemez.',
@@ -27,15 +28,15 @@ const TEXT = {
     sample: 'Örnek sohbet',
     ticker: ['Fiyat uyarısı', 'Haberler', 'Plan hatırlatması', 'Bekleme süresi', 'Birikim özeti', 'Al-sat önerisi yok'],
     buyCmd: '/alim 50',
-    tagline: 'Bitcoin biriktirenler için sakin bir nöbetçi. Fiyatı, haberleri ve senin planını izler; önemli bir şey olduğunda Telegram’dan haber verir.',
+    tagline: 'Bitcoin biriktirenler için uyanık bir nöbetçi. Fiyatı, haberleri ve senin planını izler; önemli bir şey olduğunda Telegram’dan haber verir.',
     open: 'Telegram’da aç',
     openHint: 'Açılan sohbette «Başlat»a bas. Hesap, e-posta ya da şifre gerekmez.',
     own: 'Kendi kopyanı kur',
     ownHint: 'Bu kurulum yalnızca sahibine hizmet veriyor. Kod açık; kendi botunu kurabilirsin.',
     doesTitle: 'Ne yapar',
     does: [
-      ['Fiyat uyarısı', 'Fiyat 24 saatte ya da 7 günde sert oynarsa bir kez haber verir.'],
-      ['Haberler', 'Vergi, yasa ve borsa haberlerini aynı gün; kalanını haftada bir gönderir.'],
+      ['Fiyat uyarısı', 'Çeyrek saatte bir bakar: bir coin 1 saatte, 24 saatte ya da 7 günde sert oynarsa haber verir.'],
+      ['Haberler', 'Hack, iflas, listeden çıkarma gibi acil haberleri hemen; kalanını sabah özetinde gönderir.'],
       ['Plan hatırlatması', 'Düzenli alım gününü ve alımlarının bekleme süresinin dolduğu günü hatırlatır.'],
       ['Birikim özeti', 'Yazdığın alımlardan toplam yatırımı, ortalama maliyeti ve güncel değeri hesaplar.'],
     ],
@@ -61,7 +62,7 @@ const TEXT = {
     kicker: 'Price · News · Plan',
     heroKicker: 'For long-term savers',
     lead: 'It watches the price of Bitcoin and four other large coins, the news and your own plan, and tells you on Telegram when something matters.',
-    headline: 'A calm watchdog.',
+    headline: 'An alert watchdog.',
     subline: 'You save; it watches and tells you when something matters.',
     doesHead: 'Four jobs, nothing else.',
     notHead: 'It never tells you what to do.',
@@ -73,15 +74,15 @@ const TEXT = {
     sample: 'Sample chat',
     ticker: ['Price alerts', 'News', 'Plan reminders', 'Holding period', 'Savings summary', 'No buy or sell calls'],
     buyCmd: '/buy 50',
-    tagline: 'A calm watchdog for people who save in Bitcoin. It watches the price, the news and your own plan, and tells you on Telegram when something matters.',
+    tagline: 'An alert watchdog for people who save in Bitcoin. It watches the price, the news and your own plan, and tells you on Telegram when something matters.',
     open: 'Open in Telegram',
     openHint: 'Press “Start” in the chat that opens. No account, email or password needed.',
     own: 'Run your own copy',
     ownHint: 'This deployment serves only its owner. The code is open; you can run your own bot.',
     doesTitle: 'What it does',
     does: [
-      ['Price alerts', 'Tells you once when the price moves sharply within 24 hours or 7 days.'],
-      ['News', 'Tax, regulation and exchange headlines the same day; the rest once a week.'],
+      ['Price alerts', 'Checks every fifteen minutes and tells you when a coin moves sharply within 1 hour, 24 hours or 7 days.'],
+      ['News', 'Urgent news such as hacks, insolvencies and delistings at once; the rest in a morning brief.'],
       ['Plan reminders', 'Reminds you of your regular purchase day and when a purchase completes its holding period.'],
       ['Savings summary', 'Works out invested amount, average cost and current value from the purchases you type.'],
     ],
@@ -107,7 +108,7 @@ const TEXT = {
     kicker: 'Kurs · Nachrichten · Plan',
     heroKicker: 'Für alle, die sparen',
     lead: 'Er beobachtet den Kurs von Bitcoin und vier weiteren großen Coins, die Nachrichten und deinen eigenen Plan und meldet sich per Telegram, wenn etwas wichtig ist.',
-    headline: 'Ein ruhiger Wächter.',
+    headline: 'Ein wacher Wächter.',
     subline: 'Du sparst; er beobachtet und meldet sich, wenn es darauf ankommt.',
     doesHead: 'Vier Aufgaben, sonst nichts.',
     notHead: 'Er sagt dir nie, was du tun sollst.',
@@ -119,15 +120,15 @@ const TEXT = {
     sample: 'Beispiel-Chat',
     ticker: ['Kursmeldungen', 'Nachrichten', 'Spartag-Erinnerung', 'Haltefrist', 'Übersicht', 'Keine Kauf- oder Verkaufstipps'],
     buyCmd: '/kauf 50',
-    tagline: 'Ein ruhiger Wächter für alle, die in Bitcoin sparen. Er beobachtet Kurs, Nachrichten und deinen Plan und meldet sich per Telegram, wenn etwas wichtig ist.',
+    tagline: 'Ein wacher Wächter für alle, die in Bitcoin sparen. Er beobachtet Kurs, Nachrichten und deinen Plan und meldet sich per Telegram, wenn etwas wichtig ist.',
     open: 'In Telegram öffnen',
     openHint: 'Tippe im Chat auf „Starten“. Kein Konto, keine E-Mail, kein Passwort nötig.',
     own: 'Eigene Kopie betreiben',
     ownHint: 'Diese Installation dient nur ihrem Besitzer. Der Code ist offen; du kannst deinen eigenen Bot betreiben.',
     doesTitle: 'Was er tut',
     does: [
-      ['Kursmeldung', 'Meldet sich einmal, wenn sich der Kurs in 24 Stunden oder 7 Tagen stark bewegt.'],
-      ['Nachrichten', 'Schlagzeilen zu Steuern, Regulierung und Börsen am selben Tag; den Rest einmal pro Woche.'],
+      ['Kursmeldung', 'Prüft jede Viertelstunde und meldet, wenn sich ein Coin in 1 Stunde, 24 Stunden oder 7 Tagen stark bewegt.'],
+      ['Nachrichten', 'Eilmeldungen wie Hacks, Insolvenzen und Delistings sofort; den Rest im Morgenüberblick.'],
       ['Plan-Erinnerung', 'Erinnert an deinen Spartag und an den Tag, an dem die Haltefrist eines Kaufs endet.'],
       ['Übersicht', 'Berechnet aus deinen eingetragenen Käufen Einzahlung, Durchschnittspreis und aktuellen Wert.'],
     ],
@@ -153,7 +154,7 @@ const TEXT = {
     kicker: 'قیمت · خبر · برنامه',
     heroKicker: 'برای پس‌اندازکنندگان',
     lead: 'قیمت بیت‌کوین و چهار کوین بزرگ دیگر، خبرها و برنامهٔ خود شما را زیر نظر دارد و هر وقت چیز مهمی پیش بیاید در تلگرام خبر می‌دهد.',
-    headline: 'نگهبانی آرام.',
+    headline: 'نگهبانی هوشیار.',
     subline: 'شما پس‌انداز کنید؛ او نگاه می‌کند و هر وقت لازم شد خبر می‌دهد.',
     doesHead: 'چهار کار، نه بیشتر.',
     notHead: 'هرگز نمی‌گوید چه کار کنید.',
@@ -165,15 +166,15 @@ const TEXT = {
     sample: 'گفت‌وگوی نمونه',
     ticker: ['هشدار قیمت', 'خبرها', 'یادآوری برنامه', 'مدت نگهداری', 'خلاصهٔ پس‌انداز', 'بدون توصیهٔ خرید و فروش'],
     buyCmd: '/buy 50',
-    tagline: 'نگهبانی آرام برای کسانی که بیت‌کوین پس‌انداز می‌کنند. قیمت، خبرها و برنامهٔ شما را زیر نظر دارد و هر وقت چیز مهمی پیش بیاید در تلگرام خبر می‌دهد.',
+    tagline: 'نگهبانی هوشیار برای کسانی که بیت‌کوین پس‌انداز می‌کنند. قیمت، خبرها و برنامهٔ شما را زیر نظر دارد و هر وقت چیز مهمی پیش بیاید در تلگرام خبر می‌دهد.',
     open: 'بازکردن در تلگرام',
     openHint: 'در گفت‌وگویی که باز می‌شود «شروع» را بزنید. حساب، ایمیل یا گذرواژه لازم نیست.',
     own: 'نسخهٔ خودتان را راه‌اندازی کنید',
     ownHint: 'این نصب فقط به مالک خود خدمت می‌دهد. کد باز است؛ می‌توانید ربات خودتان را راه‌اندازی کنید.',
     doesTitle: 'چه می‌کند',
     does: [
-      ['هشدار قیمت', 'اگر قیمت در ۲۴ ساعت یا ۷ روز به‌شدت تغییر کند، یک بار خبر می‌دهد.'],
-      ['خبرها', 'خبرهای مالیات، قانون و صرافی‌ها را همان روز و بقیه را هفته‌ای یک بار می‌فرستد.'],
+      ['هشدار قیمت', 'هر ربع ساعت نگاه می‌کند و اگر کوینی در ۱ ساعت، ۲۴ ساعت یا ۷ روز به‌شدت تغییر کند خبر می‌دهد.'],
+      ['خبرها', 'خبرهای فوری مانند هک، ورشکستگی و حذف از صرافی را همان لحظه و بقیه را در خلاصهٔ صبح می‌فرستد.'],
       ['یادآوری برنامه', 'روز خرید منظم و روز کامل‌شدن مدت نگهداری خریدهایتان را یادآوری می‌کند.'],
       ['خلاصهٔ پس‌انداز', 'از خریدهایی که می‌نویسید، کل پرداختی، میانگین قیمت خرید و ارزش روز را حساب می‌کند.'],
     ],
@@ -262,6 +263,11 @@ h1{font:500 clamp(2.375rem,.95rem + 5.8vw,5.25rem)/.98 var(--serif);letter-spaci
 .live .n small{font-size:.7em;color:var(--gold)}
 .live tbody tr{transition:background-color .18s}
 .live tbody tr:hover{background:rgba(212,168,64,.05)}
+.mood{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.mood span{display:inline-flex;align-items:baseline;gap:8px;padding:9px 14px;border:1px solid var(--rule);border-radius:999px;background:var(--hull);font-size:.875rem;color:var(--mist)}
+.mood i{font-style:normal}
+.mood .n{font:600 .9375rem/1 var(--mono);color:var(--foam);direction:ltr;unicode-bidi:isolate}
+.mood .n small{font-size:.7em;color:var(--gold)}
 .livenote{font:12px/1.4 var(--mono);color:var(--mist-dim);margin:0 0 8px;letter-spacing:.04em}
 .tick{overflow:hidden;border-block:1px solid var(--rule-soft);margin:40px 0 0;padding:14px 0;direction:ltr;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .tick div{display:flex;gap:40px;width:max-content;animation:marquee 38s linear infinite}
@@ -321,7 +327,7 @@ const BUY = { amount: 50, price: 80000, date: '2026-12-03', free: '2027-12-04' }
 
 // Canlı şerit: botun son ölçümü. Hiç ölçüm yoksa gösterilmez (uydurma rakam yazılmaz).
 // snapshot: { coins: { kimlik: { price, change24h, change7d } }, at } — eski tek coinlik kayıt da okunur.
-function liveStrip(t, f, cfg, snapshot, lang) {
+function liveStrip(t, f, cfg, snapshot, lang, bot) {
   const coins = snapshot?.coins || (Number.isFinite(snapshot?.price) ? { [cfg.coin]: snapshot } : {});
   const shown = cfg.coins.filter((c) => Number.isFinite(coins[c]?.price));
   if (!shown.length) return '';
@@ -331,12 +337,19 @@ function liveStrip(t, f, cfg, snapshot, lang) {
   const dir = (v) => (!Number.isFinite(v) || v === 0 ? '' : ` <small aria-hidden="true">${v > 0 ? '▲' : '▼'}</small>`);
   const num = (text, extra = '') => `<td><span class="n">${esc(text)}${extra}</span></td>`;
   const rows = shown.map((c) => `<tr><th scope="row">${esc(symbolOf(c))}</th>${num(f.money(coins[c].price))}${num(f.pct(coins[c].change24h), dir(coins[c].change24h))}${num(f.pct(coins[c].change7d), dir(coins[c].change7d))}</tr>`).join('');
+  // Piyasa geneli: yalnızca kaynağı yanıt vermiş olan parçalar.
+  const o = snapshot.overview || {};
+  const chips = [];
+  if (Number.isFinite(o.capChange24h)) chips.push(`<span><i>${bot.capPart('').trim()}</i> <b class="n">${esc(f.pct(o.capChange24h))}${dir(o.capChange24h)}</b></span>`);
+  if (Number.isFinite(o.btcDominance)) chips.push(`<span><i>${bot.domPart('').trim()}</i> <b class="n">${esc(f.pct(o.btcDominance).replace(/^[+−]/, ''))}</b></span>`);
+  if (Number.isFinite(o.mood)) chips.push(`<span><i>${bot.moodPart('', '').replace(/\/100.*$/, '').trim()}</i> <b class="n">${o.mood}/100</b> <i>${bot.mood[moodKey(o.mood)]}</i></span>`);
+  const mood = chips.length ? `<p class="mood reveal">${chips.join('')}</p>` : '';
   return `<div class="live reveal">
 <table>
 <thead><tr><th scope="col"><span class="dot" aria-hidden="true"></span>${t.live}</th><th scope="col">${esc(cfg.currency.toUpperCase())}</th><th scope="col">${t.d24}</th><th scope="col">${t.d7}</th></tr></thead>
 <tbody>${rows}</tbody>
 </table>
-</div>${when ? `<p class="livenote"><span dir="auto">${t.liveAt}:</span> <span dir="ltr">${esc(when)} (${esc(cfg.timezone)})</span></p>` : ''}`;
+</div>${mood}${when ? `<p class="livenote"><span dir="auto">${t.liveAt}:</span> <span dir="ltr">${esc(when)} (${esc(cfg.timezone)})</span></p>` : ''}`;
 }
 
 // lang: sayfanın dili; market: botun son ölçümü ({ coins, at }) ya da null.
@@ -385,7 +398,7 @@ ${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="/${l}">`).join('
 </div>
 </div>
 
-${liveStrip(t, f, cfg, market, L)}
+${liveStrip(t, f, cfg, market, L, bot)}
 
 <div class="tick" aria-hidden="true"><div>${ticker}${ticker}${ticker}${ticker}</div></div>
 

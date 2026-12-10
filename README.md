@@ -28,8 +28,9 @@ numaran ve senin yazdığın alımlardır; `/unut` hepsini siler.
 
 ![Solda kendiliğinden gelen mesajlar: fiyat düşüşü uyarısı, alım gününden iki gün önce hatırlatma, bekleme süresi doldu bildirimi. Sağda komutlar ve yanıtları: /alim 50, /durum, /plan 3](docs/sohbet.png)
 
-Sakin günlerde hiçbir şey gelmez. Asistan yalnızca fiyat belirlediğin eşiği aştığında, izlediğin bir konu haberlere
-düştüğünde ya da planında bir tarih geldiğinde yazar.
+Asistan çeyrek saatte bir bakar. Her sabah kısa bir özet gönderir; gün içinde yalnızca bir fiyat eşiği aşıldığında,
+acil bir haber çıktığında ya da planında bir tarih geldiğinde yazar. Bir çalıştırmada kişi başına en çok bir mesaj gider;
+sabah özetini `/ozet kapat` ile durdurabilirsin.
 
 ## Kimin için
 
@@ -39,10 +40,14 @@ düştüğünde ya da planında bir tarih geldiğinde yazar.
 
 ## Ne yapar
 
-- **Fiyat uyarısı:** Beş büyük coini izler: Bitcoin (BTC), Ethereum (ETH), Solana (SOL), XRP ve BNB. Biri 24 saatte ya da
-  7 günde belirlediğin orandan fazla oynarsa bir kez haber verir; aynı saatte oynayan coinler tek mesajda toplanır.
-- **Haberler:** RSS beslemelerinden başlıkları toplar. İzlediğin kelimeler (örneğin `haltefrist`, `bafin`, `hack`) geçen
-  haberleri aynı gün, kalanını haftada bir gönderir.
+- **Fiyat uyarısı:** Beş büyük coini izler: Bitcoin (BTC), Ethereum (ETH), Solana (SOL), XRP ve BNB. Biri 1 saatte,
+  24 saatte ya da 7 günde belirlediğin orandan fazla oynarsa haber verir; aynı anda oynayan coinler tek mesajda toplanır.
+- **Piyasa geneli:** Piyasanın toplam değeri sert oynarsa ya da USDT/USDC 1 dolardan saparsa uyarır. `/piyasa` toplam
+  değerin değişimini, Bitcoin'in payını, korku-açgözlülük göstergesini ve ilk 100 coin içinde en çok oynayanları gösterir.
+- **Acil haberler:** Dünya genelinde on bir yayını (İngilizce, Almanca, Türkçe, Farsça) ve Binance'in listeleme ve
+  listeden çıkarma duyurularını tarar. Hack, iflas, çekimlerin durdurulması, yasak ve listeden çıkarma gibi haberleri
+  çeyrek saat içinde gönderir (günde en çok altı).
+- **Günlük özet:** Her sabah fiyatlar, piyasanın durumu ve öne çıkan beş haber; önemli olanlar önde.
 - **Plan hatırlatmaları:** Düzenli alım günün, alımlarının bekleme süresinin dolduğu gün, yıl başında işlem dökümü.
 - **Birikim özeti:** Elle girdiğin alımlardan toplam yatırımı, ortalama maliyeti ve güncel değeri hesaplar.
 - **Açıklama (isteğe bağlı):** Bir yapay zekâ anahtarı girersen haberleri sade dille özetler ve sorularını yanıtlar.
@@ -68,13 +73,16 @@ düştüğünde ya da planında bir tarih geldiğinde yazar.
 | `/sil 2` | 2 numaralı alımı siler |
 | `/plan 3` | Düzenli alım günün ayın 3'ü; `/plan kapat` kapatır |
 | `/haber` | Son haberler |
+| `/piyasa` | Piyasanın geneli ve en çok oynayan coinler |
+| `/ozet` | Günlük özet şimdi; `/ozet kapat` sabah özetini durdurur, `/ozet ac` açar |
 | `/sor …` | Sade dille açıklama (yapay zekâ anahtarı gerekir; ortak kipte kapalı) |
 | `/unut` | Bütün kayıtlarını siler ve bildirimleri durdurur (yalnızca ortak kipte) |
 | `/dil de` | Dili değiştirir: `tr`, `de`, `en`, `fa` |
 | `/yardim` | Komut listesi |
 
-İngilizce karşılıkları da çalışır: `/status`, `/buy`, `/buys`, `/delete`, `/plan`, `/news`, `/ask`, `/forget`, `/lang`,
-`/help`. Almancaları: `/kauf`, `/kaeufe`, `/loeschen`, `/nachrichten`, `/frage`, `/vergessen`, `/sprache`, `/hilfe`.
+İngilizce karşılıkları da çalışır: `/status`, `/buy`, `/buys`, `/delete`, `/plan`, `/news`, `/market`, `/brief`, `/ask`,
+`/forget`, `/lang`, `/help`. Almancaları: `/kauf`, `/kaeufe`, `/loeschen`, `/nachrichten`, `/markt`, `/ueberblick`, `/frage`,
+`/vergessen`, `/sprache`, `/hilfe`.
 
 **Dil:** Ortak kipte bot, ilk mesajda Telegram'ın bildirdiği dili kullanır (Türkçe, Almanca, İngilizce, Farsça); başka
 bir dilse kurulumun dilinde yazar. `/dil` ile seçilen dil her zaman önce gelir. Uyarılar ve hatırlatmalar herkese kendi
@@ -156,8 +164,12 @@ değişir. Dosyayı değiştirdiysen yeniden yayına al; panodan eklenen değiş
 | `CURRENCY` | `eur` | Para birimi |
 | `DAY_THRESHOLD` | `7` | 24 saatte ±% kaç oynarsa uyarsın |
 | `WEEK_THRESHOLD` | `15` | 7 günde ±% kaç oynarsa uyarsın |
-| `DIGEST_HOUR` | `8` | Günlük kontrolün yerel saati |
-| `WEEKLY_DIGEST_DAY` | `1` | Haftalık haber günü (1 = Pazartesi, 0 = kapalı) |
+| `HOUR_THRESHOLD` | `4` | 1 saatte ±% kaç oynarsa uyarsın |
+| `MARKET_THRESHOLD` | `6` | Piyasanın toplam değeri 24 saatte ±% kaç oynarsa uyarsın |
+| `DEPEG_THRESHOLD` | `1` | USDT/USDC 1 dolardan % kaç saparsa uyarsın |
+| `DIGEST_HOUR` | `8` | Günlük özetin yerel saati |
+| `MAX_BREAKING_PER_DAY` | `6` | Günde en çok kaç acil haber (0 kapatır) |
+| `CRITICAL_KEYWORDS` | bkz. `src/config.js` | Başlıkta geçince haberi acil yapan kelimeler |
 | `SAVINGS_PLAN_DAY` | boş | Düzenli alım günün (1-28); Telegram'dan `/plan` ile de ayarlanır |
 | `HOLDING_PERIOD_YEARS` | `1` | Bekleme süresi sayacı; `0` kapatır |
 | `NEWS_FEEDS` | dört besleme | Virgülle ayrılmış `https://` RSS/Atom adresleri |
@@ -172,8 +184,9 @@ değişir. Dosyayı değiştirdiysen yeniden yayına al; panodan eklenen değiş
 
 - **Sende kalır:** Alım kayıtların, kendi Cloudflare hesabındaki KV deposunda durur. Ortak kipte kullanıcıların
   sohbet numaraları ve alımları da botu işletenin KV deposunda durur.
-- **CoinGecko, yanıt vermezse Kraken:** Yalnızca coin adı ve para birimi (fiyat sorgusu).
-- **Haber siteleri:** Yalnızca besleme adresine istek.
+- **CoinGecko, yanıt vermezse Kraken:** Yalnızca coin adı ve para birimi (fiyat ve piyasa geneli sorgusu).
+- **alternative.me:** Korku-açgözlülük göstergesi için parametresiz bir istek.
+- **Haber siteleri ve Binance duyuruları:** Yalnızca besleme ya da duyuru adresine istek.
 - **Telegram:** Sana gönderilen mesajlar.
 - **Anthropic (yalnızca anahtar girdiysen):** Haber başlıkları, sorduğun soru ve tek satırlık özet (fiyat, alım sayısı,
   toplam yatırım). Anahtar girmezsen hiçbir şey gitmez.
@@ -182,8 +195,16 @@ değişir. Dosyayı değiştirdiysen yeniden yayına al; panodan eklenen değiş
 
 ## Nasıl çalışır
 
-Worker saatte bir uyanır (`17 * * * *`), fiyata bakar ve eşik aşıldıysa bir kez uyarır; aynı yöndeki uyarı 24 saat
-(haftalık pencerede 72 saat) yinelenmez. Günde bir kez, `DIGEST_HOUR` saatinden sonra hatırlatmaları ve haberleri denetler.
+Worker'ın iki zamanlayıcısı vardır; ikisi de çeyrek saatte bir çalışır:
+
+- **Fiyat turu** (`2,17,32,47`): fiyatlara ve piyasanın geneline bakar. Eşik aşıldıysa uyarır; aynı yöndeki uyarı saatlik
+  pencerede 3, günlükte 24, haftalıkta 72 saat yinelenmez.
+- **Haber turu** (`9,24,39,54`): kaynakları beşerli gruplar hâlinde sırayla okur (her kaynağa 45 dakikada bir sıra
+  gelir), acil haberleri gönderir, `DIGEST_HOUR` saatinden sonraki ilk turda günlük özeti ve hatırlatmaları yollar.
+
+İki tur ayrıdır, çünkü ücretsiz Cloudflare planı bir çalıştırmada 50 dış istekle sınırlıdır; aynı sebeple bir turda her
+kullanıcıya tek mesaj gider. Kaynakların son durumu `GET /health?feeds=1` ile görülür.
+
 Telegram'dan gelen mesajlar `/telegram` adresine düşer ve gizli bir başlıkla doğrulanır.
 
 | Adres | Ne yapar |
@@ -198,6 +219,7 @@ Telegram'dan gelen mesajlar `/telegram` adresine düşer ve gizli bir başlıkla
 | `src/index.js` | Worker giriş noktası ve adresler |
 | `src/app.js` | Zamanlanmış kontrol ve Telegram komutları |
 | `src/rules.js` | Fiyat uyarısı kuralları |
+| `src/overview.js` | Piyasa geneli: toplam değer, Bitcoin payı, gösterge, sabit coin sapması, en çok oynayanlar |
 | `src/plan.js` | Alımlar, ortalama maliyet, bekleme süresi, hatırlatmalar |
 | `src/price.js` | Fiyat verisi (CoinGecko, yedek Kraken) |
 | `src/news.js` | RSS/Atom okuma ve haber seçimi |
@@ -229,9 +251,13 @@ Yeni dil eklemek için `src/i18n.js` (bot) ve `src/site.js` (tanıtım sayfası)
 A small Telegram watchdog for people who save in Bitcoin. It watches the price, news headlines and your own plan, and
 tells you when something matters. **It never gives buy/sell signals or price predictions.**
 
-- **Price alerts** for five large coins (BTC, ETH, SOL, XRP, BNB) when one moves more than your threshold in 24 hours or
-  7 days (once per move, grouped into one message). Log a purchase in another coin with `/buy 50 eth`.
-- **News:** headlines from RSS feeds; ones matching your watch keywords the same day, the rest weekly.
+- **Price alerts** for five large coins (BTC, ETH, SOL, XRP, BNB) when one moves more than your threshold in 1 hour,
+  24 hours or 7 days (grouped into one message). Log a purchase in another coin with `/buy 50 eth`.
+- **Market-wide alerts** when total market value swings or USDT/USDC drifts from 1 dollar; `/market` shows total value,
+  Bitcoin's share, the fear and greed index and the biggest movers in the top 100.
+- **News:** eleven publications in four languages plus Binance listing and delisting announcements, checked every
+  fifteen minutes. Urgent items (hacks, insolvencies, halted withdrawals, bans, delistings) go out at once, at most six
+  a day; everything else comes in a morning brief with prices and the state of the market (`/brief off` stops it).
 - **Plan reminders:** your regular purchase day, the day a purchase completes its holding period, a yearly statement nudge.
 - **Savings summary** from purchases you log by hand: invested, average cost, current value.
 - **Optional AI explanations** if you add an Anthropic API key. Everything else works for free without it.

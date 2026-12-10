@@ -9,7 +9,7 @@
 import { readConfig } from './config.js';
 import { runScheduled, handleMessage } from './app.js';
 import { safeEqual, setupWebhook } from './telegram.js';
-import { loadWebhook, saveWebhook } from './state.js';
+import { loadWebhook, saveWebhook, loadFeedReport } from './state.js';
 import { ownerChat } from './setup.js';
 import { landingPage, preferredLang } from './site.js';
 import { setupProfile } from './profile.js';
@@ -22,6 +22,10 @@ async function webhookSecret(env) {
   return stored?.secret || env.WEBHOOK_SECRET || '';
 }
 
+// wrangler.toml'daki zamanlayıcılarla aynı olmalı.
+export const MARKET_CRON = '2,17,32,47 * * * *';
+export const NEWS_CRON = '9,24,39,54 * * * *';
+
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
@@ -29,7 +33,9 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runScheduled(env).catch((error) => console.log(`scheduled error: ${error?.name || 'unknown'}`)));
+    // İki zamanlayıcı: fiyat/piyasa ve haberler ayrı çalışır (bkz. wrangler.toml).
+    const kind = event?.cron === NEWS_CRON ? 'news' : event?.cron === MARKET_CRON ? 'market' : undefined;
+    ctx.waitUntil(runScheduled(env, { kind }).catch((error) => console.log(`scheduled error: ${error?.name || 'unknown'}`)));
   },
 
   async fetch(request, env, ctx) {
@@ -58,7 +64,13 @@ export default {
       const cfg = readConfig(env);
       const storage = Boolean(env.STATE);
       const owner = storage ? await ownerChat(env).catch(() => null) : null;
-      return json({ ok: true, storage, telegram: cfg.hasTelegram, webhookSecret: Boolean(await webhookSecret(env)), owner: Boolean(owner), public: cfg.publicMode, ai: cfg.hasAi });
+      const body = { ok: true, storage, telegram: cfg.hasTelegram, webhookSecret: Boolean(await webhookSecret(env)), owner: Boolean(owner), public: cfg.publicMode, ai: cfg.hasAi };
+      // ?feeds=1: haber kaynaklarının son okunuş durumu. Zamanlayıcının kaydından okunur; bu istek dışarıya gitmez.
+      if (url.searchParams.get('feeds') === '1' && storage) {
+        const report = await loadFeedReport(env.STATE).catch(() => ({}));
+        body.feeds = cfg.feeds.map((feed) => ({ feed, ok: report[feed]?.ok ?? null, count: report[feed]?.count ?? null, at: report[feed]?.at ?? null }));
+      }
+      return json(body);
     }
 
     if (request.method === 'GET' && url.pathname === '/setup') {

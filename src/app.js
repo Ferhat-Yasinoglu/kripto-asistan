@@ -6,7 +6,8 @@ import * as state from './state.js';
 import { fetchMarket, fetchMarkets, fetchPriceOn } from './price.js';
 import { priceAlerts } from './rules.js';
 import { addPurchase, removePurchase, summarize, withHolding, reminders } from './plan.js';
-import { fetchNews, selectNews } from './news.js';
+import { fetchFeeds, feedGroup, selectNews } from './news.js';
+import { fetchOverview, fetchMovers, overviewAlerts, moodKey } from './overview.js';
 import { strings, formatters, esc, LANGS, pickLang } from './i18n.js';
 import { send, parseCommand, parseAmount } from './telegram.js';
 import * as ai from './ai.js';
@@ -21,6 +22,7 @@ async function loadConfig(env, scope = null) {
   if (settings.savingsPlanDay === 0) cfg.savingsPlanDay = null;
   else if (Number.isInteger(settings.savingsPlanDay)) cfg.savingsPlanDay = settings.savingsPlanDay;
   // Dil kişiye özeldir: /dil ile seçilen ya da ilk mesajda Telegram'ın bildirdiği dil.
+  cfg.brief = settings.brief !== false;
   cfg.langChosen = LANGS.includes(settings.lang);
   if (cfg.langChosen) cfg.lang = settings.lang;
   return cfg;
@@ -63,10 +65,34 @@ function savingsText(purchases, markets, cfg, t, f) {
   return lines.join('\n');
 }
 
-// ---- Zamanlanmış kontrol (saatte bir) ----
+// Coin fiyat satırları (özet, /durum).
+function priceRows(markets, cfg, t, f) {
+  return cfg.coins.filter((c) => markets?.[c]).map((c) => t.priceRow({ sym: symbolOf(c), price: f.money(markets[c].price), d: f.pct(markets[c].change24h), w: f.pct(markets[c].change7d) }));
+}
+
+// Piyasa geneli satırı; kaynağı yanıt vermeyen parça yazılmaz, hiçbiri yoksa boş döner.
+function overviewLine(overview, t, f) {
+  if (!overview) return '';
+  const parts = [];
+  if (Number.isFinite(overview.capChange24h)) parts.push(t.capPart(f.pct(overview.capChange24h)));
+  if (Number.isFinite(overview.btcDominance)) parts.push(t.domPart(f.pct(overview.btcDominance).replace(/^[+−]/, '')));
+  if (Number.isFinite(overview.mood)) parts.push(t.moodPart(overview.mood, t.mood[moodKey(overview.mood)]));
+  return parts.length ? `${t.overviewTitle}: ${parts.join(' · ')}` : '';
+}
+
+const STABLE_SYMBOLS = { tether: 'USDT', 'usd-coin': 'USDC' };
+const QUARTER = 15 * 60 * 1000;
+const BREAKING_MAX_AGE = 6 * 3600 * 1000;
+
+// ---- Zamanlanmış kontrol (çeyrek saatte bir) ----
+// kind: 'market' (fiyat ve piyasa uyarıları) · 'news' (acil haberler, günlük özet, hatırlatmalar) · yoksa ikisi.
+// İki iş ayrı zamanlayıcılarda koşar, çünkü ücretsiz Cloudflare planı bir çalıştırmada 50 dış istekle
+// sınırlıdır. Aynı sebeple bir çalıştırmada her kullanıcıya en çok BİR mesaj gider: bölümler birleştirilir.
 export async function runScheduled(env, deps = {}) {
   const fetcher = deps.fetch || fetch;
   const now = deps.now ?? Date.now();
+  const doMarket = !deps.kind || deps.kind === 'market';
+  const doNews = !deps.kind || deps.kind === 'news';
   const cfg = await loadConfig(env);
   if (!cfg.hasTelegram || !env.STATE) return { skipped: 'telegram' };
   // Alıcılar: ortak kipte kayıtlı herkes, tek kullanıcılı kipte yalnızca botun sahibi.
@@ -81,8 +107,6 @@ export async function runScheduled(env, deps = {}) {
   }
   const scopeOf = (id) => (cfg.publicMode ? id : null);
   const local = localParts(new Date(now), cfg.timezone);
-  const sent = [];
-  const tell = async (id, text) => { if (await send(env, id, text, fetcher).catch(() => false)) sent.push(text); };
   // Herkese kendi dilinde yazılır. Kişinin ayarı yalnızca ona mesaj gidecekse okunur ve tur boyunca saklanır.
   const views = new Map();
   const viewOf = async (id) => {
@@ -92,67 +116,118 @@ export async function runScheduled(env, deps = {}) {
     }
     return views.get(id);
   };
-  const say = async (build) => { for (const id of recipients) await tell(id, build(await viewOf(id))); };
+  const outbox = new Map();
+  const add = (id, text) => { if (text) outbox.set(id, [...(outbox.get(id) || []), text]); };
+  const addAll = async (build) => { for (const id of recipients) add(id, build(await viewOf(id))); };
 
-  // 1) Fiyat uyarıları: izlenen her coin ayrı değerlendirilir, hepsi tek mesajda toplanır.
-  const markets = await fetchMarkets(env, cfg, fetcher).catch(() => ({}));
-  const market = markets[cfg.coin] ?? null;
-  if (Object.keys(markets).length) {
-    await state.saveMarket(env.STATE, { coins: markets, at: now });
+  let snapshot = await state.loadMarket(env.STATE);
+
+  // 1) Fiyat ve piyasa uyarıları
+  if (doMarket) {
+    const [markets, overview] = await Promise.all([
+      fetchMarkets(env, cfg, fetcher).catch(() => ({})),
+      fetchOverview(env, cfg, fetcher).catch(() => null),
+    ]);
+    if (Object.keys(markets).length) {
+      snapshot = { coins: markets, overview, at: now };
+      await state.saveMarket(env.STATE, snapshot);
+    }
     const before = await state.loadCooldowns(env.STATE);
-    const after = { ...before };
+    let after = { ...before };
     const hits = [];
     for (const coin of cfg.coins) {
       if (!markets[coin]) continue;
       const { alerts, cooldowns } = priceAlerts(markets[coin], cfg, before[coin] || {}, now);
       if (alerts.length) { hits.push({ coin, alerts }); after[coin] = cooldowns; }
     }
-    if (hits.length) {
-      await say(({ t, f }) => {
-        const blocks = hits.map(({ coin, alerts }) => {
+    const wide = overviewAlerts(overview, cfg, after, now);
+    after = wide.cooldowns;
+    if (hits.length || wide.alerts.length) {
+      await addAll(({ t, f }) => {
+        const blocks = wide.alerts.map((a) => (a.type === 'market'
+          ? (a.direction === 'up' ? t.marketUp : t.marketDown)(f.abs(a.change))
+          : t.depeg(STABLE_SYMBOLS[a.coin] || a.coin.toUpperCase(), a.price.toFixed(3))));
+        for (const { coin, alerts } of hits) {
           const lines = alerts.map((a) => (a.direction === 'up' ? t.alertUp : t.alertDown)(t.window[a.window], f.abs(a.change)));
-          return `<b>${symbolOf(coin)}</b> ${f.money(markets[coin].price)}\n${lines.join('\n')}`;
-        });
+          blocks.push(`<b>${symbolOf(coin)}</b> ${f.money(markets[coin].price)}\n${lines.join('\n')}`);
+        }
         return `${blocks.join('\n\n')}\n\n${t.alertNote}`;
       });
       await state.saveCooldowns(env.STATE, after);
     }
   }
 
-  // 2) Günde bir kez: hatırlatmalar ve haberler
-  const meta = await state.loadMeta(env.STATE);
-  if (local.hour >= cfg.digestHour && meta.lastDaily !== local.date) {
-    await state.saveMeta(env.STATE, { ...meta, lastDaily: local.date });
-    // Hatırlatmalar kişiseldir: herkesin kendi alımları ve kendi plan günü.
-    let purchases = [];
-    for (const id of recipients) {
-      const own = await state.loadPurchases(env.STATE, scopeOf(id));
-      const { cfg: ownCfg, t, f } = await viewOf(id);
-      if (!cfg.publicMode) purchases = own;
-      const notes = reminders(own, ownCfg, local).map((r) => {
-        const text = t[r.key];
-        return typeof text === 'function' ? text(buyView(r.p, f)) : text;
-      });
-      if (notes.length) {
-        const holdTouched = notes.some((n) => n.startsWith('✅') || n.startsWith('⏳'));
-        await tell(id, notes.join('\n\n') + (holdTouched ? `\n\n${t.holdNote}` : ''));
-      }
-    }
-
-    const items = await fetchNews(cfg, fetcher);
+  // 2) Haberler: kaynaklar gruplar hâlinde sırayla okunur; acil olanlar hemen, kalanı günlük özette.
+  if (doNews) {
+    const meta = await state.loadMeta(env.STATE);
     const seen = await state.loadSeen(env.STATE);
     const firstRun = seen.length === 0;
-    const picked = selectNews(items, seen, cfg, now);
-    const weekly = cfg.weeklyDigestDay !== 0 && local.weekday === cfg.weeklyDigestDay;
-    const chosen = weekly ? picked.top : picked.watched;
-    // İlk çalıştırmada birikmiş haberler gönderilmez; yalnızca «görüldü» diye işaretlenir.
-    if (chosen.length && !firstRun) {
-      // Özet tek kez üretilir (kurulumun diliyle); başlıklar ve notlar herkese kendi dilinde gider.
-      let summary = null;
-      if (cfg.hasAi) summary = await ai.summarizeNews(env, cfg, chosen, contextLine(cfg, formatters(cfg), market, summarize(purchases, market?.price)));
-      await say(({ t }) => `${weekly ? t.newsWeekly : t.newsWatched}\n${newsLines(chosen)}${summary ? `\n\n${esc(summary)}` : ''}\n\n<i>${t.newsNote} ${t.disclaimer}</i>`);
+    const group = feedGroup(cfg.feeds, Math.floor(now / QUARTER));
+    const { items, report } = await fetchFeeds(group, fetcher);
+    const picked = selectNews(items, seen, cfg, now, { maxAgeDays: 3, limit: 50 });
+    let pool = await state.loadPool(env.STATE);
+    if (picked.all.length) {
+      pool = [...pool, ...picked.all.map(({ id, title, link, source, at, level }) => ({ id, title, link, source, at: at ?? now, level }))].slice(-120);
+      await state.savePool(env.STATE, pool);
+      await state.saveSeen(env.STATE, [...seen, ...picked.all.map((it) => it.id)]);
     }
-    await state.saveSeen(env.STATE, [...seen, ...picked.all.map((it) => it.id)]);
+    const feedReport = await state.loadFeedReport(env.STATE);
+    for (const r of report) feedReport[r.feed] = { ok: r.ok, count: r.count, at: now };
+    await state.saveFeedReport(env.STATE, Object.fromEntries(Object.entries(feedReport).filter(([feed]) => cfg.feeds.includes(feed))));
+
+    // Acil haberler: yalnızca son altı saatte yayımlananlar; günlük sayısı sınırlıdır.
+    // İlk çalıştırmada birikmiş haberler gönderilmez, yalnızca «görüldü» diye işaretlenir.
+    const today = meta.breaking?.date === local.date ? meta.breaking.count : 0;
+    const room = Math.max(0, cfg.maxBreakingPerDay - today);
+    const breaking = firstRun ? [] : picked.all.filter((it) => it.level === 2 && now - (it.at ?? now) <= BREAKING_MAX_AGE).slice(0, Math.min(3, room));
+    let nextMeta = meta;
+    if (breaking.length) nextMeta = { ...nextMeta, breaking: { date: local.date, count: today + breaking.length } };
+
+    const daily = local.hour >= cfg.digestHour && meta.lastDaily !== local.date;
+    if (daily) {
+      nextMeta = { ...nextMeta, lastDaily: local.date, lastBriefAt: now };
+      // Özetin haberleri: son özetten beri havuza girenler (en çok son 36 saat), önemliler önde.
+      const since = Math.max(meta.lastBriefAt || 0, now - 36 * 3600 * 1000);
+      const headlines = firstRun ? [] : pool.filter((it) => (it.at ?? 0) > since).sort((a, b) => b.level - a.level || (b.at ?? 0) - (a.at ?? 0)).slice(0, 5);
+      let summary = null;
+      if (cfg.hasAi && !cfg.publicMode && headlines.length) {
+        const own = await state.loadPurchases(env.STATE, null);
+        summary = await ai.summarizeNews(env, cfg, headlines, contextLine(cfg, formatters(cfg), snapshot?.coins?.[cfg.coin] ?? null, summarize(own, null)));
+      }
+      for (const id of recipients) {
+        const { cfg: ownCfg, t, f } = await viewOf(id);
+        // Hatırlatmalar kişiseldir: herkesin kendi alımları ve kendi plan günü. Özet kapalı olsa da gider.
+        const own = await state.loadPurchases(env.STATE, scopeOf(id));
+        const notes = reminders(own, ownCfg, local).map((r) => {
+          const text = t[r.key];
+          return typeof text === 'function' ? text(buyView(r.p, f)) : text;
+        });
+        const holdTouched = notes.some((n) => n.startsWith('✅') || n.startsWith('⏳'));
+        const noteText = notes.length ? notes.join('\n\n') + (holdTouched ? `\n\n${t.holdNote}` : '') : '';
+        if (ownCfg.brief) {
+          const rows = priceRows(snapshot?.coins, cfg, t, f);
+          const parts = [t.briefTitle(local.date)];
+          if (rows.length) parts.push(rows.join('\n'));
+          const line = overviewLine(snapshot?.overview, t, f);
+          if (line) parts.push(line);
+          if (headlines.length) parts.push(`${t.briefNews}\n${newsLines(headlines)}${summary ? `\n\n${esc(summary)}` : ''}`);
+          // Fiyat da haber de yoksa boş bir özet gönderilmez.
+          if (parts.length > 1) add(id, `${parts.join('\n\n')}${noteText ? `\n\n${noteText}` : ''}\n\n<i>${t.newsNote} ${t.disclaimer}</i>`);
+          else add(id, noteText);
+        } else {
+          add(id, noteText);
+        }
+      }
+    }
+    if (breaking.length) await addAll(({ t }) => `${t.breakingTitle}\n${newsLines(breaking)}\n\n<i>${t.newsNote}</i>`);
+    if (nextMeta !== meta) await state.saveMeta(env.STATE, nextMeta);
+  }
+
+  // Bir çalıştırmada kişi başına tek mesaj.
+  const sent = [];
+  for (const [id, parts] of outbox) {
+    const text = parts.join('\n\n———\n\n');
+    if (await send(env, id, text, fetcher).catch(() => false)) sent.push(text);
   }
   return { sent };
 }
@@ -208,7 +283,7 @@ export async function handleMessage(env, message, deps = {}) {
 
     case 'status': {
       const markets = await fetchMarkets(env, cfg, fetcher).catch(() => ({}));
-      const rows = cfg.coins.filter((c) => markets[c]).map((c) => t.priceRow({ sym: symbolOf(c), price: f.money(markets[c].price), d: f.pct(markets[c].change24h), w: f.pct(markets[c].change7d) }));
+      const rows = priceRows(markets, cfg, t, f);
       if (!rows.length) return reply(t.priceUnavailable);
       const purchases = await state.loadPurchases(env.STATE, scope);
       const savings = purchases.length ? savingsText(purchases, markets, cfg, t, f) : t.noPurchases;
@@ -254,10 +329,57 @@ export async function handleMessage(env, message, deps = {}) {
     }
 
     case 'news': {
-      const items = await fetchNews(cfg, fetcher);
-      const picked = selectNews(items, [], cfg, now, { maxAgeDays: 3 });
-      if (!picked.top.length) return reply(t.newsNone);
-      return reply(`${t.newsNow}\n${newsLines(picked.top)}\n\n<i>${t.newsNote}</i>`);
+      // Zamanlayıcının biriktirdiği havuzdan okunur; havuz boşsa (yeni kurulum) ilk kaynak grubu canlı okunur.
+      let pool = await state.loadPool(env.STATE);
+      if (!pool.length) pool = selectNews((await fetchFeeds(feedGroup(cfg.feeds, 0), fetcher)).items, [], cfg, now, { maxAgeDays: 3, limit: 50 }).all;
+      const latest = pool.filter((it) => now - (it.at ?? now) <= 3 * 86400000).sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, 8);
+      if (!latest.length) return reply(t.newsNone);
+      return reply(`${t.newsNow}\n${newsLines(latest)}\n\n<i>${t.newsNote}</i>`);
+    }
+
+    case 'market': {
+      const [snapshot, overview, movers] = await Promise.all([
+        state.loadMarket(env.STATE),
+        fetchOverview(env, cfg, fetcher).catch(() => null),
+        fetchMovers(env, cfg, fetcher).catch(() => null),
+      ]);
+      const parts = [];
+      // Canlı yanıt gelmeyen parça için son ölçümdeki değer kullanılır.
+      const saved = snapshot?.overview || {};
+      const pick = (k) => (Number.isFinite(overview?.[k]) ? overview[k] : saved[k]);
+      const line = overviewLine({ capChange24h: pick('capChange24h'), btcDominance: pick('btcDominance'), mood: pick('mood') }, t, f);
+      if (line) parts.push(line);
+      const rows = priceRows(snapshot?.coins, cfg, t, f);
+      if (rows.length) parts.push(rows.join('\n'));
+      const list = (title, items) => (items?.length ? `<b>${title}</b>\n${items.map((m) => `${esc(m.sym)} ${f.pct(m.change)}`).join(' · ')}` : '');
+      for (const block of [list(t.moversUp, movers?.up), list(t.moversDown, movers?.down)]) if (block) parts.push(block);
+      if (!parts.length) return reply(t.marketUnavailable);
+      return reply(`${parts.join('\n\n')}\n\n<i>${t.disclaimer}</i>`);
+    }
+
+    case 'brief': {
+      const arg = (cmd.args[0] || '').toLowerCase();
+      const settings = await state.loadSettings(env.STATE, scope);
+      if (['kapat', 'off', 'aus', '0'].includes(arg)) {
+        await state.saveSettings(env.STATE, { ...settings, brief: false }, scope);
+        return reply(t.briefOff);
+      }
+      if (['ac', 'aç', 'on', 'an', '1'].includes(arg)) {
+        await state.saveSettings(env.STATE, { ...settings, brief: true }, scope);
+        return reply(t.briefOn);
+      }
+      // Argümansız: özetin şimdiki hâli (saklanan son ölçümden; dışarıya istek yapmaz).
+      const snapshot = await state.loadMarket(env.STATE);
+      const pool = await state.loadPool(env.STATE);
+      const headlines = pool.filter((it) => now - (it.at ?? now) <= 36 * 3600 * 1000).sort((a, b) => b.level - a.level || (b.at ?? 0) - (a.at ?? 0)).slice(0, 5);
+      const parts = [t.briefTitle(local.date)];
+      const rows = priceRows(snapshot?.coins, cfg, t, f);
+      if (rows.length) parts.push(rows.join('\n'));
+      const line = overviewLine(snapshot?.overview, t, f);
+      if (line) parts.push(line);
+      if (headlines.length) parts.push(`${t.briefNews}\n${newsLines(headlines)}`);
+      if (parts.length === 1) return reply(t.marketUnavailable);
+      return reply(`${parts.join('\n\n')}\n\n${cfg.brief ? t.briefOn : t.briefOff}\n\n<i>${t.disclaimer}</i>`);
     }
 
     case 'plan': {

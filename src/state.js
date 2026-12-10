@@ -15,7 +15,13 @@ export const savePurchases = (kv, list, scope = null) => put(kv, scoped('purchas
 export const loadCooldowns = (kv) => get(kv, 'cooldowns', {});
 export const saveCooldowns = (kv, value) => put(kv, 'cooldowns', value);
 export const loadSeen = (kv) => get(kv, 'seen', []);
-export const saveSeen = (kv, ids) => put(kv, 'seen', ids.slice(-400));
+export const saveSeen = (kv, ids) => put(kv, 'seen', ids.slice(-1500));
+// Son haberler havuzu: günlük özet ve /haber buradan okur (kaynaklar sırayla tarandığı için).
+export const loadPool = (kv) => get(kv, 'pool', []);
+export const savePool = (kv, items) => put(kv, 'pool', items.slice(-120));
+// Kaynakların son durumu: [{ feed, ok, count, at }] — /health?feeds=1 gösterir.
+export const loadFeedReport = (kv) => get(kv, 'feeds', {});
+export const saveFeedReport = (kv, value) => put(kv, 'feeds', value);
 // Sahiplik kaydı: { chatId }
 export const loadSetup = (kv) => get(kv, 'setup', {});
 export const saveSetup = (kv, value) => put(kv, 'setup', value);

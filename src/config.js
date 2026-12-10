@@ -1,17 +1,39 @@
 // Ortam değişkenlerini tek yerde okur ve doğrular. Gizli değerler de buradan geçer ama hiçbir yere yazılmaz.
 
+// Haber kaynakları: dünya geneli (İngilizce), Almanca, Türkçe, Farsça yayınlar ve borsa duyuruları.
+// «binance:<katalog>» Binance'in duyuru sayfasıdır (48: yeni listelemeler, 161: listeden çıkarmalar).
+// Kaynaklar her turda gruplar hâlinde sırayla okunur; yanıt vermeyen kaynak öbürlerini etkilemez.
 export const DEFAULT_FEEDS = [
-  'https://www.btc-echo.de/feed/',
-  'https://www.blocktrainer.de/feed',
   'https://cointelegraph.com/rss',
   'https://www.coindesk.com/arc/outboundfeeds/rss/',
+  'https://decrypt.co/feed',
+  'https://www.theblock.co/rss.xml',
+  'https://cryptoslate.com/feed/',
+  'https://bitcoinmagazine.com/feed',
+  'https://www.btc-echo.de/feed/',
+  'https://www.blocktrainer.de/feed',
+  'https://koinbulteni.com/feed',
+  'https://arzdigital.com/feed/',
+  'https://blog.kraken.com/feed',
+  'binance:48',
+  'binance:161',
 ];
 
-// Bu kelimelerden biri başlıkta geçerse haber haftalık özeti beklemeden aynı gün gönderilir.
+// Başlıkta geçerse haber günlük özette öne alınır.
 export const DEFAULT_WATCH = [
   'haltefrist', 'krypto-steuer', 'kryptosteuer', 'spekulationsfrist', 'abgeltungsteuer',
-  'bafin', 'mica', 'insolvenz', 'bankrupt', 'hack', 'exploit', 'delist', 'bitpanda',
-  'etf', 'ban ', 'verbot', 'halving',
+  'bafin', 'mica', 'bitpanda', 'etf', 'halving', 'sec ', 'fed ', 'ecb ', 'ezb ', 'listing', 'will list',
+  'regulation', 'regulierung', 'steuer', 'tax ', 'vergi', 'yasa', 'binance', 'coinbase', 'kraken',
+];
+
+// Başlıkta geçerse haber özeti beklemeden, çeyrek saat içinde gönderilir (günde sınırlı sayıda).
+// Sonu boşlukla biten kelime tam sözcük olarak, öbürleri sözcük başı olarak aranır.
+export const DEFAULT_CRITICAL = [
+  'hack', 'exploit', 'drained', 'stolen', 'delist', 'bankrupt', 'insolven', 'depeg', 'de-peg',
+  'halts withdrawals', 'suspends withdrawals', 'pauses withdrawals', 'withdrawals halted', 'withdrawals suspended',
+  'auszahlungen gestoppt', 'insolvenz', 'verbot', 'ban ', 'bans ', 'banned',
+  'hacklendi', 'çalındı', 'iflas', 'çekimleri durdurdu', 'yasakla',
+  'هک شد', 'ورشکست', 'برداشت‌ها متوقف',
 ];
 
 function num(value, fallback, min, max) {
@@ -54,11 +76,15 @@ export function readConfig(env) {
     dayThreshold: num(env.DAY_THRESHOLD, 7, 1, 90),
     weekThreshold: num(env.WEEK_THRESHOLD, 15, 1, 95),
     digestHour: Math.round(num(env.DIGEST_HOUR, 8, 0, 23)),
-    weeklyDigestDay: Math.round(num(env.WEEKLY_DIGEST_DAY, 1, 0, 7)),
     savingsPlanDay: planDay >= 1 && planDay <= 28 ? planDay : null,
     holdingYears: Math.round(num(env.HOLDING_PERIOD_YEARS, 1, 0, 10)),
-    feeds: list(env.NEWS_FEEDS, DEFAULT_FEEDS).filter((u) => u.startsWith('https://')),
+    hourThreshold: num(env.HOUR_THRESHOLD, 4, 1, 50),
+    marketThreshold: num(env.MARKET_THRESHOLD, 6, 1, 50),
+    depegThreshold: num(env.DEPEG_THRESHOLD, 1, 0.2, 20),
+    maxBreakingPerDay: Math.round(num(env.MAX_BREAKING_PER_DAY, 6, 0, 30)),
+    feeds: list(env.NEWS_FEEDS, DEFAULT_FEEDS).filter((u) => u.startsWith('https://') || /^binance:\d{1,5}$/.test(u)).slice(0, 24),
     watch: list(env.WATCH_KEYWORDS, DEFAULT_WATCH).map((k) => k.toLowerCase()),
+    critical: list(env.CRITICAL_KEYWORDS, DEFAULT_CRITICAL).map((k) => k.toLowerCase()),
     aiModel: env.AI_MODEL || 'claude-opus-5-5',
     hasTelegram: Boolean(env.TELEGRAM_BOT_TOKEN),
     hasAi: Boolean(env.ANTHROPIC_API_KEY),

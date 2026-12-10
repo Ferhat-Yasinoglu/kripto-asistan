@@ -50,7 +50,7 @@ export function parseCandles(rows) {
     const old = close(ref);
     return old == null ? null : ((price - old) / old) * 100;
   };
-  return { price, change24h: changeSince(24), change7d: changeSince(168), ath: null, fromAth: null };
+  return { price, change1h: changeSince(1), change24h: changeSince(24), change7d: changeSince(168), ath: null, fromAth: null };
 }
 
 export function parseMarket(rows, coin = null) {
@@ -60,6 +60,7 @@ export function parseMarket(rows, coin = null) {
   const pick = (v) => (Number.isFinite(v) ? v : null);
   return {
     price: row.current_price,
+    change1h: pick(row.price_change_percentage_1h_in_currency),
     change24h: pick(row.price_change_percentage_24h_in_currency ?? row.price_change_percentage_24h),
     change7d: pick(row.price_change_percentage_7d_in_currency),
     ath: pick(row.ath),
@@ -72,7 +73,7 @@ export function parseMarket(rows, coin = null) {
 export async function fetchMarkets(env, cfg, fetcher = fetch, coins = cfg.coins) {
   const out = {};
   const url = `${BASE}/coins/markets?vs_currency=${encodeURIComponent(cfg.currency)}`
-    + `&ids=${encodeURIComponent(coins.join(','))}&price_change_percentage=24h,7d`;
+    + `&ids=${encodeURIComponent(coins.join(','))}&price_change_percentage=1h,24h,7d`;
   try {
     const res = await fetcher(url, { headers: headers(env) });
     if (res.ok) {

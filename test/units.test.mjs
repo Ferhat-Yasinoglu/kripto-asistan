@@ -117,7 +117,8 @@ test('haber: seçim, görülenler, yaş ve izlenen kelimeler', () => {
     { id: '5', title: 'markt ruhig', link: 'https://x/5', at: now - day, source: 't' },
   ];
   const picked = selectNews(items, ['4'], cfg, now);
-  assert.deepEqual(picked.all.map((i) => i.id), ['1', '2']);
+  assert.deepEqual(picked.all.map((i) => i.id), ['2', '1'], 'önemliler önde');
+  assert.deepEqual(picked.all.map((i) => i.level), [1, 0]);
   assert.deepEqual(picked.watched.map((i) => i.id), ['2']);
   assert.deepEqual(picked.top.map((i) => i.id), ['2', '1'], 'izlenen kelime öne alınır');
 });
@@ -155,7 +156,8 @@ test('telegram: gizli değer karşılaştırma ve uzun mesaj bölme', () => {
 test('fiyat: API yanıtı ayrıştırma', () => {
   assert.equal(parseMarket([]), null);
   assert.equal(parseMarket({ error: 'x' }), null);
-  assert.deepEqual(parseMarket([{ current_price: 1, price_change_percentage_24h: 2 }]), { price: 1, change24h: 2, change7d: null, ath: null, fromAth: null });
+  assert.deepEqual(parseMarket([{ current_price: 1, price_change_percentage_24h: 2 }]), { price: 1, change1h: null, change24h: 2, change7d: null, ath: null, fromAth: null });
+  assert.equal(parseMarket([{ current_price: 1, price_change_percentage_1h_in_currency: -4.5 }]).change1h, -4.5);
 });
 
 test('i18n: dört dilde aynı anahtarlar, dil seçimi ve sayı biçimleri', async () => {
@@ -211,4 +213,70 @@ test('fiyat: CoinGecko yanıt vermezse Kraken mumlarına düşer', async () => {
   assert.equal(await fetchPriceOn({}, cfg, '2020-01-01', net), null);
   assert.ok(calls.some((u) => u.includes('pair=XBTEUR&interval=60')));
   assert.equal(await fetchMarket({}, { coin: 'bilinmeyen-coin', currency: 'eur' }, net), null, 'eşleşmeyen coin için yedek yok');
+});
+
+test('haber: anahtar eşleşmesi, aciliyet düzeyi, kaynak grupları ve Binance duyuruları', async () => {
+  const { matches, levelOf, feedGroup, parseBinance, fetchFeeds } = await import('../src/news.js');
+  assert.ok(matches('Exchange hacked for $40M', 'hack'));
+  assert.ok(!matches('Whackamole launches', 'hack'), 'sözcük ortasında aranmaz');
+  assert.ok(matches('China to ban mining', 'ban ') && !matches('Bank of England speaks', 'ban '));
+  assert.ok(matches('Borsa çekimleri durdurdu', 'çekimleri durdurdu'));
+  assert.ok(matches('SEC sues exchange', 'sec ') && !matches('Secure wallet ships', 'sec '));
+  assert.equal(levelOf({ title: 'Bridge exploit drains funds', source: 's' }, cfg), 2);
+  assert.equal(levelOf({ title: 'Spot ETF inflows rise', source: 's' }, cfg), 1);
+  assert.equal(levelOf({ title: 'Markt ruhig', source: 's' }, cfg), 0);
+  assert.equal(levelOf({ title: 'Notice of Removal of Spot Trading Pairs', source: 'binance · delisting' }, cfg), 2);
+
+  const feeds = Array.from({ length: 13 }, (_, i) => `f${i}`);
+  const turns = [0, 1, 2].map((t) => feedGroup(feeds, t));
+  assert.ok(turns.every((g) => g.length <= 5));
+  assert.deepEqual(turns.flat().sort(), [...feeds].sort(), 'üç turda bütün kaynaklar okunur');
+  assert.deepEqual(feedGroup(feeds, 3), turns[0]);
+  assert.deepEqual(feedGroup(['a'], 7), ['a']);
+
+  const body = { data: { catalogs: [{ articles: [{ code: 'abc123def456', title: 'Binance Will Delist <b>XYZ</b>', releaseDate: 1764489600000 }, { code: '../x', title: 'kötü kod' }, { title: 'kodsuz' }] }] } };
+  assert.deepEqual(parseBinance(body, '161'), [{ id: 'binance:abc123def456', title: 'Binance Will Delist XYZ', link: 'https://www.binance.com/en/support/announcement/abc123def456', at: 1764489600000, source: 'binance · delisting' }]);
+  assert.deepEqual(parseBinance({ code: 'error' }, '48'), []);
+
+  const fetcher = async (url) => {
+    if (String(url).includes('binance.com')) return Response.json(body);
+    if (String(url).includes('down.example')) throw new Error('offline');
+    return new Response('<rss><channel><item><title>Haber</title><link>https://ok.example/1</link></item></channel></rss>');
+  };
+  const out = await fetchFeeds(['https://ok.example/feed', 'https://down.example/feed', 'binance:161'], fetcher);
+  assert.deepEqual(out.report, [{ feed: 'https://ok.example/feed', ok: true, count: 1 }, { feed: 'https://down.example/feed', ok: false, count: 0 }, { feed: 'binance:161', ok: true, count: 1 }]);
+  assert.equal(out.items.length, 2, 'yanıt vermeyen kaynak öbürlerini etkilemez');
+});
+
+test('piyasa geneli: veri ayrıştırma, gösterge kademeleri, en çok oynayanlar ve uyarılar', async () => {
+  const { fetchOverview, moodKey, pickMovers, overviewAlerts } = await import('../src/overview.js');
+  const full = async (url) => {
+    const u = String(url);
+    if (u.includes('/global')) return Response.json({ data: { market_cap_change_percentage_24h_usd: -6.5, market_cap_percentage: { btc: 54.12 } } });
+    if (u.includes('alternative.me')) return Response.json({ data: [{ value: '23' }] });
+    return Response.json({ tether: { usd: 0.972 }, 'usd-coin': { usd: 1.0002 } });
+  };
+  const o = await fetchOverview({}, cfg, full);
+  assert.deepEqual(o, { capChange24h: -6.5, btcDominance: 54.12, mood: 23, stable: { tether: 0.972, 'usd-coin': 1.0002 } });
+  assert.deepEqual(await fetchOverview({}, cfg, async () => new Response('', { status: 429 })), { capChange24h: null, btcDominance: null, mood: null, stable: {} }, 'kaynak yoksa uydurulmaz');
+  assert.deepEqual([0, 24, 25, 44, 45, 55, 56, 74, 75, 100].map(moodKey), ['fear2', 'fear2', 'fear', 'fear', 'neutral', 'neutral', 'greed', 'greed', 'greed2', 'greed2']);
+
+  const movers = pickMovers([{ symbol: 'aaa', price_change_percentage_24h: 30 }, { symbol: 'usdt', price_change_percentage_24h: 99 }, { symbol: 'bbb', price_change_percentage_24h: -20 }, { symbol: 'ccc', price_change_percentage_24h: 5 }, { symbol: 'wbtc', price_change_percentage_24h: -50 }, { symbol: 'ddd' }]);
+  assert.deepEqual(movers, { up: [{ sym: 'AAA', change: 30 }, { sym: 'CCC', change: 5 }], down: [{ sym: 'BBB', change: -20 }] });
+
+  const first = overviewAlerts(o, cfg, {}, 1000);
+  assert.deepEqual(first.alerts, [{ type: 'market', change: -6.5, direction: 'down' }, { type: 'depeg', coin: 'tether', price: 0.972 }]);
+  assert.deepEqual(overviewAlerts(o, cfg, first.cooldowns, 1000 + 3600000).alerts, [], 'bekleme süresinde yinelenmez');
+  assert.equal(overviewAlerts(o, cfg, first.cooldowns, 1000 + 13 * 3600000).alerts.length, 1, 'sapma 12 saat sonra yeniden bildirilir');
+  assert.deepEqual(overviewAlerts({ capChange24h: 2, stable: { tether: 1.004 } }, cfg, {}, 0).alerts, []);
+  assert.deepEqual(overviewAlerts(null, cfg, {}, 0).alerts, []);
+});
+
+test('fiyat uyarısı: saatlik pencere', () => {
+  const H = 3600000;
+  const fast = priceAlerts({ change1h: -4.6, change24h: -5, change7d: 1 }, cfg, {}, 0);
+  assert.deepEqual(fast.alerts, [{ window: 'hour', change: -4.6, direction: 'down' }]);
+  assert.equal(priceAlerts({ change1h: -5 }, cfg, fast.cooldowns, 2 * H).alerts.length, 0, 'üç saat içinde yinelenmez');
+  assert.equal(priceAlerts({ change1h: -5 }, cfg, fast.cooldowns, 4 * H).alerts.length, 1);
+  assert.equal(priceAlerts({ change1h: 3.9 }, cfg, {}, 0).alerts.length, 0);
 });

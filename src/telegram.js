@@ -52,6 +52,8 @@ const ALIASES = {
   // Almanca
   hilfe: 'help', kauf: 'buy', kaeufe: 'buys', kaufe: 'buys', loeschen: 'delete', loschen: 'delete',
   nachrichten: 'news', frage: 'ask', vergessen: 'forget',
+  piyasa: 'market', market: 'market', markt: 'market',
+  ozet: 'brief', brief: 'brief', ueberblick: 'brief', uberblick: 'brief',
 };
 
 export function parseCommand(text) {

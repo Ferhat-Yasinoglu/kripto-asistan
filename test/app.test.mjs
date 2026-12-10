@@ -7,14 +7,19 @@ import { ENV, MARKET, FEED, fakeNet, fakeKV } from './helpers.mjs';
 const NOW = Date.parse('2026-11-30T09:30:00Z'); // Pazartesi, Berlin 10:30
 const msg = (text, chat = 42) => ({ chat: { id: chat }, text });
 
-test('zamanlanmış: sakin günde ve ilk çalıştırmada mesaj gitmez', async () => {
+test('zamanlanmış: ilk çalıştırma eski haberleri göndermez; sabah özeti fiyatlarla gelir', async () => {
   const env = ENV();
-  const net = fakeNet({ feed: FEED([{ title: 'Haltefrist fällt', link: 'https://n.example/1', at: NOW - 3600000 }]) });
+  const net = fakeNet({ feed: FEED([{ title: 'Exchange hacked', link: 'https://n.example/1', at: NOW - 3600000 }]) });
   const out = await runScheduled(env, { fetch: net.fetcher, now: NOW });
-  assert.equal(net.sent.length, 0);
-  assert.deepEqual(out.sent, []);
-  assert.deepEqual(env.STATE.dump('seen'), ['https://n.example/1'], 'ilk çalıştırma haberleri yalnızca işaretler');
+  assert.equal(net.sent.length, 1);
+  assert.deepEqual(out.sent, [net.sent[0].text]);
+  assert.match(net.sent[0].text, /Günlük özet<\/b> · 2026-11-30/);
+  assert.match(net.sent[0].text, /<b>BTC<\/b> €80\.000/);
+  assert.ok(!net.sent[0].text.includes('Exchange hacked'), 'ilk çalıştırma birikmiş haberleri yalnızca işaretler');
+  assert.deepEqual(env.STATE.dump('seen'), ['https://n.example/1']);
   assert.equal(env.STATE.dump('meta').lastDaily, '2026-11-30');
+  await runScheduled(env, { fetch: net.fetcher, now: NOW + 900000 });
+  assert.equal(net.sent.length, 1, 'özet günde bir kez');
 });
 
 test('zamanlanmış: sert düşüşte bir kez uyarır', async () => {
@@ -29,33 +34,81 @@ test('zamanlanmış: sert düşüşte bir kez uyarır', async () => {
   assert.equal(net.sent.length, 1, 'bir saat sonra yinelemez');
 });
 
-test('zamanlanmış: izlenen haber aynı gün, günde yalnızca bir kez', async () => {
-  const tuesday = NOW + 86400000;
-  const env = ENV({ STATE: fakeKV({ seen: ['eski'] }) });
+test('zamanlanmış: acil haber çeyrek saat içinde gider, sıradan haber özeti bekler', async () => {
+  const noon = Date.parse('2026-11-30T12:00:00Z');
+  const env = ENV({ STATE: fakeKV({ seen: ['eski'], meta: { lastDaily: '2026-11-30', lastBriefAt: noon - 3600000 } }) });
   const net = fakeNet({ feed: FEED([
-    { title: 'Haltefrist <b>fällt</b> & "mehr"', link: 'https://n.example/1', at: tuesday - 3600000 },
-    { title: 'Sıradan haber', link: 'https://n.example/2', at: tuesday - 3600000 },
+    { title: 'Exchange <b>hacked</b> & "drained"', link: 'https://n.example/1', at: noon - 600000 },
+    { title: 'Spot ETF inflows rise', link: 'https://n.example/2', at: noon - 600000 },
+    { title: 'Old exploit recap', link: 'https://n.example/3', at: noon - 8 * 3600000 },
   ]) });
-  await runScheduled(env, { fetch: net.fetcher, now: tuesday });
+  await runScheduled(env, { fetch: net.fetcher, now: noon, kind: 'news' });
   assert.equal(net.sent.length, 1);
-  assert.match(net.sent[0].text, />Haltefrist fällt &amp; "mehr"<\/a>/, 'etiketler atılır, başlık HTML olarak kaçışlanır');
-  assert.doesNotMatch(net.sent[0].text, /Sıradan haber/, 'hafta içi yalnızca izlenenler');
-  await runScheduled(env, { fetch: net.fetcher, now: tuesday + 3600000 });
-  assert.equal(net.sent.length, 1);
+  assert.match(net.sent[0].text, /^🚨 <b>Az önce<\/b>/);
+  assert.match(net.sent[0].text, />Exchange hacked &amp; "drained"<\/a>/, 'etiketler atılır, başlık HTML olarak kaçışlanır');
+  assert.ok(!net.sent[0].text.includes('ETF'), 'önemli ama acil olmayan haber özeti bekler');
+  assert.ok(!net.sent[0].text.includes('Old exploit'), 'altı saatten eski haber acil sayılmaz');
+  assert.deepEqual(env.STATE.dump('pool').map((p) => [p.title, p.level]), [['Exchange hacked & "drained"', 2], ['Old exploit recap', 2], ['Spot ETF inflows rise', 1]]);
+  assert.ok(!net.calls.some((u) => u.includes('coingecko')), 'haber turu fiyat sormaz');
+  await runScheduled(env, { fetch: net.fetcher, now: noon + 900000, kind: 'news' });
+  assert.equal(net.sent.length, 1, 'aynı haber yinelenmez');
+
+  // Ertesi sabah özet: önemliler önde, sıradanlar arkada.
+  const morning = Date.parse('2026-12-01T08:00:00Z');
+  await runScheduled(env, { fetch: net.fetcher, now: morning, kind: 'news' });
+  const brief = net.sent[1].text;
+  assert.match(brief, /Günlük özet<\/b> · 2026-12-01/);
+  assert.ok(brief.indexOf('Exchange hacked') < brief.indexOf('Spot ETF'), 'acil olan önce');
 });
 
-test('zamanlanmış: haftalık gün bütün başlıkları gönderir; digest saatinden önce göndermez', async () => {
-  const feed = FEED([{ title: 'Sıradan haber', link: 'https://n.example/2', at: NOW - 3600000 }]);
-  const early = ENV({ STATE: fakeKV({ seen: ['eski'] }) });
-  const netEarly = fakeNet({ feed });
-  await runScheduled(early, { fetch: netEarly.fetcher, now: Date.parse('2026-11-30T05:00:00Z') });
-  assert.equal(netEarly.sent.length, 0);
+test('zamanlanmış: acil haber günlük sınırı ve özet saatinden önce özet yok', async () => {
+  const noon = Date.parse('2026-11-30T12:00:00Z');
+  const many = FEED(Array.from({ length: 5 }, (_, i) => ({ title: `Protocol ${i} exploit`, link: `https://n.example/${i}`, at: noon - 60000 * (i + 1) })));
+  const env = ENV({ MAX_BREAKING_PER_DAY: '4', STATE: fakeKV({ seen: ['eski'], meta: { lastDaily: '2026-11-30', breaking: { date: '2026-11-30', count: 2 } } }) });
+  const net = fakeNet({ feed: many });
+  await runScheduled(env, { fetch: net.fetcher, now: noon, kind: 'news' });
+  assert.equal((net.sent[0].text.match(/exploit/g) || []).length, 2, 'günde en çok dört: ikisi zaten gitmişti');
+  assert.deepEqual(env.STATE.dump('meta').breaking, { date: '2026-11-30', count: 4 });
 
-  const env = ENV({ STATE: fakeKV({ seen: ['eski'] }) });
-  const net = fakeNet({ feed });
-  await runScheduled(env, { fetch: net.fetcher, now: NOW });
-  assert.match(net.sent[0].text, /Haftanın haberleri/);
-  assert.match(net.sent[0].text, /Sıradan haber/);
+  const early = ENV({ STATE: fakeKV({ seen: ['eski'] }) });
+  const netEarly = fakeNet({ feed: FEED([{ title: 'Sıradan haber', link: 'https://n.example/9', at: NOW - 3600000 }]) });
+  await runScheduled(early, { fetch: netEarly.fetcher, now: Date.parse('2026-11-30T05:00:00Z') });
+  assert.equal(netEarly.sent.length, 0, 'sabah 6\'da özet gitmez');
+  assert.equal(early.STATE.dump('meta')?.lastDaily, undefined);
+});
+
+test('zamanlanmış: saatlik düşüş, piyasa geneli ve sabit coin sapması tek mesajda', async () => {
+  const env = ENV({ STATE: fakeKV({ meta: { lastDaily: '2026-11-30' } }) });
+  const net = fakeNet({
+    market: MARKET({ price_change_percentage_1h_in_currency: -4.8 }),
+    global: { market_cap_change_percentage_24h_usd: -7.2, market_cap_percentage: { btc: 54.1 } },
+    mood: 18,
+    stable: { tether: { usd: 0.968 }, 'usd-coin': { usd: 1.0 } },
+  });
+  await runScheduled(env, { fetch: net.fetcher, now: NOW, kind: 'market' });
+  assert.equal(net.sent.length, 1, 'kişi başına tek mesaj');
+  const text = net.sent[0].text;
+  assert.match(text, /Piyasanın toplam değeri son 24 saatte −%7,2<\/b> azaldı/);
+  assert.match(text, /<b>USDT<\/b> 1 dolardan saptı: şu an 0\.968 \$/);
+  assert.match(text, /<b>BTC<\/b> €80\.000\n📉 <b>Son 1 saatte −%4,8<\/b> düştü/);
+  assert.deepEqual(env.STATE.dump('market').overview, { capChange24h: -7.2, btcDominance: 54.1, mood: 18, stable: { tether: 0.968, 'usd-coin': 1 } });
+  assert.ok(!net.calls.some((u) => u.includes('n.example') || u.includes('news.example')), 'piyasa turu haber okumaz');
+  await runScheduled(env, { fetch: net.fetcher, now: NOW + 900000, kind: 'market' });
+  assert.equal(net.sent.length, 1, 'çeyrek saat sonra yinelemez');
+});
+
+test('zamanlanmış: özet kapalıysa yalnızca hatırlatma gider; özet piyasa durumunu içerir', async () => {
+  const snapshot = { coins: { bitcoin: { price: 80000, change24h: 1, change7d: 2 } }, overview: { capChange24h: 1.2, btcDominance: 54.1, mood: 62, stable: {} }, at: NOW };
+  const env = PUB({ STATE: fakeKV({ users: ['7', '8'], seen: ['eski'], market: snapshot, 'settings:7': { brief: false, savingsPlanDay: 30 }, 'settings:8': { lang: 'en' } }) });
+  const net = fakeNet({ feed: FEED([{ title: 'Spot ETF inflows rise', link: 'https://n.example/2', at: NOW - 3600000 }]) });
+  await runScheduled(env, { fetch: net.fetcher, now: NOW, kind: 'news' });
+  const byChat = Object.fromEntries(net.sent.map((m) => [m.chat_id, m.text]));
+  assert.equal(net.sent.length, 2);
+  assert.match(byChat['7'], /^🗓 Bugün düzenli alım günün/);
+  assert.ok(!byChat['7'].includes('Günlük özet'));
+  assert.match(byChat['8'], /Daily brief<\/b> · 2026-11-30/);
+  assert.match(byChat['8'], /Market: total value 24h \+1\.2% · BTC share 54\.1% · sentiment 62\/100 \(greed\)/);
+  assert.match(byChat['8'], /Top headlines<\/b>\n• <a href="https:\/\/n\.example\/2">Spot ETF inflows rise/);
 });
 
 test('zamanlanmış: plan ve bekleme süresi hatırlatmaları', async () => {
@@ -367,21 +420,21 @@ test('site: dört dil, sağdan sola Farsça, canlı şerit yalnızca ölçüm va
   assert.equal(fa.headers.get('content-language'), 'fa');
   const faHtml = await fa.text();
   assert.match(faHtml, /<html lang="fa" dir="rtl">/);
-  assert.match(faHtml, /نگهبانی آرام/);
+  assert.match(faHtml, /نگهبانی هوشیار/);
   assert.ok(faHtml.includes('class="live'));
   assert.ok(!/<script/i.test(faHtml));
 
   const de = await get('/', env, { 'accept-language': 'fr-FR,de;q=0.8,en;q=0.5' });
   assert.equal(de.headers.get('vary'), 'Accept-Language');
   const deHtml = await de.text();
-  assert.match(deHtml, /Ein ruhiger Wächter/);
+  assert.match(deHtml, /Ein wacher Wächter/);
   assert.match(deHtml, /78\.412\s€/);
   assert.match(deHtml, /−2,4 %/);
   assert.match(deHtml, /<th scope="row">ETH<\/th>/);
   assert.ok(!deHtml.includes('SOL</th>') && !deHtml.includes('DOGE'), 'yalnızca izlenen ve ölçülen coinler');
   const legacy = await (await get('/tr', PUB({ STATE: fakeKV({ market: { price: 70000, change24h: 1, change7d: 2, at: NOW } }) }))).text();
   assert.match(legacy, /<th scope="row">BTC<\/th>/, 'eski tek coinlik ölçüm de okunur');
-  assert.match(await (await get('/', env, { 'accept-language': 'ja' })).text(), /Sakin bir nöbetçi/, 'eşleşme yoksa kurulumun dili');
+  assert.match(await (await get('/', env, { 'accept-language': 'ja' })).text(), /Uyanık bir nöbetçi/, 'eşleşme yoksa kurulumun dili');
   assert.equal((await get('/xx', env)).status, 404);
 });
 
@@ -469,11 +522,65 @@ test('profil: /setup botun açıklamasını ve komut menüsünü dört dilde yaz
   const out = await setupProfile(ENV(), pub, 'https://kripto-asistan.example.com', fetcher);
   assert.deepEqual(out, { ok: true, done: 15, total: 15 });
   assert.deepEqual([...new Set(calls.map((c) => c.body.language_code))], [undefined, 'tr', 'en', 'de', 'fa']);
-  assert.match(calls.find((c) => c.method === 'setMyDescription' && c.body.language_code === 'de').body.description, /Ein ruhiger Wächter/);
+  assert.match(calls.find((c) => c.method === 'setMyDescription' && c.body.language_code === 'de').body.description, /Ein wacher Wächter/);
   assert.match(calls.find((c) => c.method === 'setMyShortDescription' && c.body.language_code === 'fa').body.short_description, /kripto-asistan\.example\.com$/);
   assert.ok(calls.every((c) => !JSON.stringify(c.body).includes('test-token')));
 
   const failing = await setupProfile(ENV(), pub, 'https://x.example', async () => Response.json({ ok: false, description: 'nope' }));
   assert.deepEqual(failing, { ok: false, done: 0, total: 15 });
   assert.deepEqual(await setupProfile(ENV({ TELEGRAM_BOT_TOKEN: '' }), pub, 'https://x.example', fetcher), { ok: false, done: 0, total: 0 });
+});
+
+test('komut: /piyasa, /ozet ve /haber saklanan ölçümden ve havuzdan çalışır', async () => {
+  const snapshot = { coins: { bitcoin: { price: 80000, change24h: 1, change7d: 2 } }, overview: { capChange24h: -1.5, btcDominance: 54.1, mood: 30, stable: {} }, at: NOW };
+  const pool = [
+    { id: 'a', title: 'Spot ETF inflows rise', link: 'https://n.example/a', source: 'n.example', at: NOW - 3600000, level: 1 },
+    { id: 'b', title: 'Sıradan <haber>', link: 'https://n.example/b', source: 'n.example', at: NOW - 1800000, level: 0 },
+    { id: 'c', title: 'Çok eski', link: 'https://n.example/c', source: 'n.example', at: NOW - 5 * 86400000, level: 2 },
+  ];
+  const env = ENV({ STATE: fakeKV({ market: snapshot, pool }) });
+  const net = fakeNet({ movers: [{ symbol: 'aaa', price_change_percentage_24h: 30 }, { symbol: 'bbb', price_change_percentage_24h: -20 }, { symbol: 'usdt', price_change_percentage_24h: 50 }] });
+  const deps = { fetch: net.fetcher, now: NOW };
+
+  const market = await handleMessage(env, msg('/piyasa'), deps);
+  assert.match(market, /Piyasa: toplam değer 24 sa −%1,5 · BTC payı %54,1 · duygu 30\/100 \(korku\)/);
+  assert.match(market, /En çok yükselenler[^\n]*<\/b>\nAAA \+%30,0/);
+  assert.match(market, /En çok düşenler[^\n]*<\/b>\nBBB −%20,0/);
+  assert.ok(!market.includes('USDT'));
+
+  const news = await handleMessage(env, msg('/haber'), deps);
+  assert.ok(news.indexOf('Sıradan &lt;haber&gt;') < news.indexOf('Spot ETF'), 'en yeni önce');
+  assert.ok(!news.includes('Çok eski'));
+
+  const brief = await handleMessage(env, msg('/ozet'), deps);
+  assert.match(brief, /Günlük özet<\/b> · 2026-11-30[\s\S]*<b>BTC<\/b> €80\.000[\s\S]*Öne çıkan haberler/);
+  assert.ok(brief.indexOf('Spot ETF') < brief.indexOf('Sıradan'), 'özette önemli olan önce');
+  assert.match(await handleMessage(env, msg('/ozet kapat'), deps), /Günlük özet kapalı/);
+  assert.equal(env.STATE.dump('settings').brief, false);
+  assert.match(await handleMessage(env, msg('/ozet ac'), deps), /Günlük özet açık/);
+
+  const empty = ENV();
+  assert.match(await handleMessage(empty, msg('/piyasa'), { fetch: fakeNet().fetcher, now: NOW }), /Piyasa verisine şu an ulaşılamıyor/);
+  assert.match(await handleMessage(empty, msg('/ozet'), { fetch: fakeNet().fetcher, now: NOW }), /ulaşılamıyor/);
+});
+
+test('worker: zamanlayıcı türü, kaynak durumu ve sitede piyasa satırı', async () => {
+  const { MARKET_CRON, NEWS_CRON } = await import('../src/index.js');
+  const { readFileSync } = await import('node:fs');
+  const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+  assert.ok(toml.includes(`"${MARKET_CRON}"`) && toml.includes(`"${NEWS_CRON}"`), 'wrangler.toml ile kod aynı zamanlayıcıları kullanır');
+
+  const ctx = { waitUntil: () => {} };
+  const env = PUB({ STATE: fakeKV({
+    feeds: { 'https://news.example/feed': { ok: true, count: 12, at: NOW }, 'https://eski.example/feed': { ok: false, count: 0, at: NOW } },
+    market: { coins: { bitcoin: { price: 80000, change24h: 1, change7d: 2 } }, overview: { capChange24h: 2.5, btcDominance: 54.1, mood: 62, stable: {} }, at: NOW },
+  }) });
+  const plain = await (await worker.fetch(new Request('https://w.example/health'), env, ctx)).json();
+  assert.equal(plain.feeds, undefined);
+  const withFeeds = await (await worker.fetch(new Request('https://w.example/health?feeds=1'), env, ctx)).json();
+  assert.deepEqual(withFeeds.feeds, [{ feed: 'https://news.example/feed', ok: true, count: 12, at: NOW }]);
+  const html = await (await worker.fetch(new Request('https://w.example/en'), env, ctx)).text();
+  assert.match(html, /class="mood reveal"/);
+  assert.match(html, /62\/100<\/b> <i>greed<\/i>/);
+  assert.match(html, /An alert watchdog\./);
 });

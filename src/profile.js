@@ -7,30 +7,30 @@ import { LANGS } from './i18n.js';
 // Sınırlar: açıklama 512, kısa açıklama 120 karakter; komut adı küçük Latin harf, açıklaması 256 karakter.
 const TEXT = {
   tr: {
-    description: 'Bitcoin ve büyük coinleri biriktirenler için sakin bir nöbetçi.\n\n• Fiyat sert oynarsa haber verir\n• Vergi, yasa ve borsa haberlerini gönderir\n• Alım gününü ve bekleme süresini hatırlatır\n• Birikiminin özetini çıkarır\n\nAl-sat önerisi vermez, borsaya bağlanmaz, şifre istemez. Bilgi amaçlıdır; yatırım tavsiyesi değildir.',
+    description: 'Bitcoin ve büyük coinleri biriktirenler için uyanık bir nöbetçi.\n\n• Fiyat sert oynarsa çeyrek saat içinde haber verir\n• Hack, iflas, listeden çıkarma gibi acil haberleri hemen, kalanını sabah özetinde gönderir\n• Alım gününü ve bekleme süresini hatırlatır\n• Birikiminin özetini çıkarır\n\nAl-sat önerisi vermez, borsaya bağlanmaz, şifre istemez. Bilgi amaçlıdır; yatırım tavsiyesi değildir.',
     short: 'Fiyat, haber ve plan nöbetçisi. Al-sat önerisi vermez.',
-    commands: [['durum', 'Fiyatlar ve birikiminin özeti'], ['alim', 'Alım kaydet: /alim 50 ya da /alim 50 eth'], ['alimlar', 'Alımların ve bekleme süreleri'], ['sil', 'Bir alımı sil: /sil 2'], ['plan', 'Düzenli alım günü: /plan 3'], ['haber', 'Son haberler'], ['dil', 'Dil seç: tr, de, en, fa'], ['yardim', 'Komut listesi']],
+    commands: [['durum', 'Fiyatlar ve birikiminin özeti'], ['alim', 'Alım kaydet: /alim 50 ya da /alim 50 eth'], ['alimlar', 'Alımların ve bekleme süreleri'], ['sil', 'Bir alımı sil: /sil 2'], ['plan', 'Düzenli alım günü: /plan 3'], ['haber', 'Son haberler'], ['piyasa', 'Piyasanın geneli ve en çok oynayanlar'], ['ozet', 'Günlük özet; /ozet kapat durdurur'], ['dil', 'Dil seç: tr, de, en, fa'], ['yardim', 'Komut listesi']],
     forget: ['unut', 'Bütün kayıtlarını sil'],
     ask: ['sor', 'Bir şeyi sade dille açıklat'],
   },
   en: {
-    description: 'A calm watchdog for people who save in Bitcoin and other large coins.\n\n• Tells you when the price moves sharply\n• Sends tax, regulation and exchange headlines\n• Reminds you of your purchase day and holding period\n• Summarises your savings\n\nNo buy or sell calls, no exchange connection, no passwords. For information only; not investment advice.',
+    description: 'An alert watchdog for people who save in Bitcoin and other large coins.\n\n• Tells you within fifteen minutes when a price moves sharply\n• Sends urgent news (hacks, insolvencies, delistings) at once and the rest in a morning brief\n• Reminds you of your purchase day and holding period\n• Summarises your savings\n\nNo buy or sell calls, no exchange connection, no passwords. For information only; not investment advice.',
     short: 'Price, news and plan watchdog. Never says buy or sell.',
-    commands: [['status', 'Prices and your savings summary'], ['buy', 'Log a purchase: /buy 50 or /buy 50 eth'], ['buys', 'Your purchases and holding periods'], ['delete', 'Delete a purchase: /delete 2'], ['plan', 'Regular purchase day: /plan 3'], ['news', 'Latest news'], ['lang', 'Choose a language: tr, de, en, fa'], ['help', 'List of commands']],
+    commands: [['status', 'Prices and your savings summary'], ['buy', 'Log a purchase: /buy 50 or /buy 50 eth'], ['buys', 'Your purchases and holding periods'], ['delete', 'Delete a purchase: /delete 2'], ['plan', 'Regular purchase day: /plan 3'], ['news', 'Latest news'], ['market', 'The whole market and biggest movers'], ['brief', 'Daily brief; /brief off stops it'], ['lang', 'Choose a language: tr, de, en, fa'], ['help', 'List of commands']],
     forget: ['forget', 'Delete everything stored about you'],
     ask: ['ask', 'Get a plain-language explanation'],
   },
   de: {
-    description: 'Ein ruhiger Wächter für alle, die in Bitcoin und anderen großen Coins sparen.\n\n• Meldet sich bei starken Kursbewegungen\n• Schickt Schlagzeilen zu Steuern, Regulierung und Börsen\n• Erinnert an Spartag und Haltefrist\n• Fasst deine Ersparnisse zusammen\n\nKeine Kauf- oder Verkaufstipps, keine Börsenanbindung, keine Passwörter. Nur zur Information; keine Anlageberatung.',
+    description: 'Ein wacher Wächter für alle, die in Bitcoin und anderen großen Coins sparen.\n\n• Meldet starke Kursbewegungen innerhalb einer Viertelstunde\n• Schickt Eilmeldungen (Hacks, Insolvenzen, Delistings) sofort, den Rest im Morgenüberblick\n• Erinnert an Spartag und Haltefrist\n• Fasst deine Ersparnisse zusammen\n\nKeine Kauf- oder Verkaufstipps, keine Börsenanbindung, keine Passwörter. Nur zur Information; keine Anlageberatung.',
     short: 'Wächter für Kurs, Nachrichten und Sparplan. Keine Kauf- oder Verkaufstipps.',
-    commands: [['status', 'Kurse und Übersicht deiner Ersparnisse'], ['kauf', 'Kauf eintragen: /kauf 50 oder /kauf 50 eth'], ['kaeufe', 'Deine Käufe und Haltefristen'], ['loeschen', 'Einen Kauf löschen: /loeschen 2'], ['plan', 'Spartag: /plan 3'], ['nachrichten', 'Aktuelle Nachrichten'], ['sprache', 'Sprache wählen: tr, de, en, fa'], ['hilfe', 'Liste der Befehle']],
+    commands: [['status', 'Kurse und Übersicht deiner Ersparnisse'], ['kauf', 'Kauf eintragen: /kauf 50 oder /kauf 50 eth'], ['kaeufe', 'Deine Käufe und Haltefristen'], ['loeschen', 'Einen Kauf löschen: /loeschen 2'], ['plan', 'Spartag: /plan 3'], ['nachrichten', 'Aktuelle Nachrichten'], ['markt', 'Gesamtmarkt und größte Bewegungen'], ['ueberblick', 'Tagesüberblick; /ueberblick aus stoppt ihn'], ['sprache', 'Sprache wählen: tr, de, en, fa'], ['hilfe', 'Liste der Befehle']],
     forget: ['vergessen', 'Alles über dich Gespeicherte löschen'],
     ask: ['frage', 'Etwas einfach erklären lassen'],
   },
   fa: {
-    description: 'نگهبانی آرام برای کسانی که بیت‌کوین و کوین‌های بزرگ پس‌انداز می‌کنند.\n\n• حرکت شدید قیمت را خبر می‌دهد\n• خبرهای مالیات، قانون و صرافی‌ها را می‌فرستد\n• روز خرید و مدت نگهداری را یادآوری می‌کند\n• خلاصهٔ پس‌انداز شما را نشان می‌دهد\n\nتوصیهٔ خرید یا فروش نمی‌کند، به صرافی وصل نمی‌شود و گذرواژه نمی‌خواهد. فقط برای آگاهی است؛ توصیهٔ سرمایه‌گذاری نیست.',
+    description: 'نگهبانی هوشیار برای کسانی که بیت‌کوین و کوین‌های بزرگ پس‌انداز می‌کنند.\n\n• حرکت شدید قیمت را ظرف یک ربع ساعت خبر می‌دهد\n• خبرهای فوری (هک، ورشکستگی، حذف از صرافی) را همان لحظه و بقیه را در خلاصهٔ صبح می‌فرستد\n• روز خرید و مدت نگهداری را یادآوری می‌کند\n• خلاصهٔ پس‌انداز شما را نشان می‌دهد\n\nتوصیهٔ خرید یا فروش نمی‌کند، به صرافی وصل نمی‌شود و گذرواژه نمی‌خواهد. فقط برای آگاهی است؛ توصیهٔ سرمایه‌گذاری نیست.',
     short: 'نگهبان قیمت، خبر و برنامه. توصیهٔ خرید و فروش نمی‌کند.',
-    commands: [['status', 'قیمت‌ها و خلاصهٔ پس‌انداز شما'], ['buy', 'ثبت خرید: /buy 50 یا /buy 50 eth'], ['buys', 'خریدها و مدت نگهداری'], ['delete', 'حذف یک خرید: /delete 2'], ['plan', 'روز خرید منظم: /plan 3'], ['news', 'تازه‌ترین خبرها'], ['lang', 'انتخاب زبان: tr، de، en، fa'], ['help', 'فهرست دستورها']],
+    commands: [['status', 'قیمت‌ها و خلاصهٔ پس‌انداز شما'], ['buy', 'ثبت خرید: /buy 50 یا /buy 50 eth'], ['buys', 'خریدها و مدت نگهداری'], ['delete', 'حذف یک خرید: /delete 2'], ['plan', 'روز خرید منظم: /plan 3'], ['news', 'تازه‌ترین خبرها'], ['market', 'وضعیت کل بازار و بیشترین تغییرها'], ['brief', 'خلاصهٔ روزانه؛ /brief off آن را متوقف می‌کند'], ['lang', 'انتخاب زبان: tr، de، en، fa'], ['help', 'فهرست دستورها']],
     forget: ['forget', 'پاک‌کردن همهٔ اطلاعات شما'],
     ask: ['ask', 'توضیح ساده'],
   },
