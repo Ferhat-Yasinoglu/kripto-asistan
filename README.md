@@ -1,16 +1,36 @@
-# Kripto Asistan
+<div align="center">
+
+<a href="https://kripto-asistan.fyajan.com/"><img src="docs/readme/baslik.svg" width="100%" alt="Kripto Asistan: «Sen biriktir; o izlesin.» Dönen bir pusula; altında «Al-sat önerisi vermez · fiyat tahmini yapmaz» ve kayan bir şeritte özellikler: fiyat uyarısı, acil haberler, günlük özet, plan hatırlatması, birikim özeti, strateji testi, dört dil"></a>
+
+<a href="https://kripto-asistan.fyajan.com/"><img src="docs/readme/dugme-site.svg" height="44" alt="Canlı site"></a>
+<a href="https://t.me/fy_kripto_asistan_bot"><img src="docs/readme/dugme-telegram.svg" height="44" alt="Telegram'da aç"></a>
+<a href="https://kripto-asistan.fyajan.com/tr/test"><img src="docs/readme/dugme-test.svg" height="44" alt="Strateji test masası"></a>
+<a href="#kurulum"><img src="docs/readme/dugme-kur.svg" height="44" alt="Kendi kopyanı kur"></a>
+
+🌐 **[kripto-asistan.fyajan.com](https://kripto-asistan.fyajan.com/)** · [Türkçe](https://kripto-asistan.fyajan.com/tr) · [Deutsch](https://kripto-asistan.fyajan.com/de) · [English](https://kripto-asistan.fyajan.com/en) · [فارسی](https://kripto-asistan.fyajan.com/fa)
+
+<sub>README in English: [below](#english) · Lisans: [MIT](#lisans--license)</sub>
+
+</div>
 
 Telegram üzerinden çalışan, Bitcoin birikimi yapanlar için küçük bir nöbetçi. Fiyatı, haberleri ve senin planını izler;
 önemli bir şey olduğunda haber verir. **Al-sat önerisi vermez, fiyat tahmini yapmaz.**
 
-![Kripto Asistan: «Sakin bir nöbetçi. Sen biriktir; o izlesin, gerektiğinde haber versin.» Yanında örnek bir Telegram sohbeti: fiyat uyarısı, plan hatırlatması ve /alim 50 komutu](docs/kapak.png)
-
-🌐 **Canlı site: [https://kripto-asistan.fyajan.com/](https://kripto-asistan.fyajan.com/)**
-
-**[Telegram'da aç: @fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot)** · **[Strateji test masası](https://kripto-asistan.fyajan.com/tr/test)** · [Kendi kopyanı kur](#kurulum)
-
 Bot herkese açık: Telegram'da «Başlat»a basman yeter; hesap, e-posta ya da şifre gerekmez. Sakladığı tek şey sohbet
 numaran ve senin yazdığın alımlardır; `/unut` hepsini siler.
+
+<p align="center">
+<a href="#ne-yapar"><img src="docs/readme/kart-fiyat.svg" width="49%" alt="01 Fiyat uyarısı: beş coin, 1 saat, 24 saat ve 7 gün; eşik aşılınca hemen haber verir"></a>
+<a href="#ne-yapar"><img src="docs/readme/kart-haber.svg" width="49%" alt="02 Acil haberler: on yayın ve Binance duyuruları; hack, iflas, yasak gibi haberler çeyrek saat içinde"></a>
+<a href="#ne-yapar"><img src="docs/readme/kart-ozet.svg" width="49%" alt="03 Günlük özet: her sabah fiyatlar, piyasa ve beş haber"></a>
+<a href="#ne-yapar"><img src="docs/readme/kart-plan.svg" width="49%" alt="04 Plan hatırlatması: alım günü, bekleme süresinin dolduğu gün ve yıl dökümü"></a>
+<a href="#ne-yapar"><img src="docs/readme/kart-birikim.svg" width="49%" alt="05 Birikim özeti: /alim ile yazdığın alımlardan toplam, ortalama maliyet ve güncel değer"></a>
+<a href="#strateji-test-masası"><img src="docs/readme/kart-test.svg" width="49%" alt="06 Strateji test masası: bir kuralı geçmiş fiyatlarda dene ve al-tut ile karşılaştır"></a>
+</p>
+
+<p align="center">
+<a href="#ne-yapmaz"><img src="docs/readme/ne-yapmaz.svg" width="100%" alt="Ne yapmaz: borsaya bağlanmaz (alımları sen yazarsın), şifre istemez (anahtar ya da kurtarma kelimesi de), al-sat demez (bilgi verir, tavsiye vermez)"></a>
+</p>
 
 **İçindekiler:** [Örnek mesajlar](#örnek-mesajlar) · [Kimin için](#kimin-için) · [Ne yapar](#ne-yapar) · [Ne yapmaz](#ne-yapmaz) · [Komutlar](#komutlar) · [Kurulum](#kurulum) ·
 [Ortak kip](#ortak-kip-isteğe-bağlı) · [Tanıtım sayfası](#tanıtım-sayfası) · [Strateji test masası](#strateji-test-masası) · [Ayarlar](#ayarlar) · [Veriler nereye gider](#veriler-nereye-gider) ·
@@ -294,8 +314,11 @@ Test masasının referans değerlerini yeniden üretmek için (isteğe bağlı; 
 `python tools/vectorbt-referans.py günlük.json haftalık.json test/fixtures/vectorbt-referans.json` — girdiler Kraken'in
 `OHLC` yanıtlarıdır (`interval=1440` ve `interval=10080`).
 
-README görselleri `docs/kaynak/` altındaki HTML dosyalarının ekran görüntüleridir; örnek mesajlar botun kendi
-metinlerinden üretilir. `docs/test-masasi.png` ise test masasının kendi sayfasıdır (Kraken'in haftalık BTC/EUR mumlarıyla,
+README'nin başındaki hareketli görseller (`docs/readme/*.svg`) `node tools/readme/uret.mjs` ile üretilir
+(Python, `pip install fonttools brotli`). Betik yok, dış kaynak yok; yazı tipleri (Instrument Serif, Geist, Geist Mono;
+SIL OFL 1.1, lisansları `tools/readme/fonts/` altında) her görsele yalnızca kullandığı harflere indirgenerek gömülür.
+Öbür README görselleri `docs/kaynak/` altındaki HTML dosyalarının ekran görüntüleridir; örnek mesajlar botun kendi
+metinlerinden üretilir. `docs/kapak.png` deponun paylaşım görseli (Settings → Social preview) için hazırdır. `docs/test-masasi.png` ise test masasının kendi sayfasıdır (Kraken'in haftalık BTC/EUR mumlarıyla,
 `/tr/test?c=bitcoin&tf=w&s=ma&f=10&l=30`, 1280 piksel genişlikte).
 
 Yeni dil eklemek için `src/i18n.js` (bot) ve `src/site.js` (tanıtım sayfası) içine birer blok, `src/backtest/lang/` altına bir dosya eklemek yeter. Katkılarda tek kural: araç al-sat yönlendirmesi yapmaz.
