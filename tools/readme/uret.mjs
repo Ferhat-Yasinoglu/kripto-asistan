@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { strings } from '../../src/i18n.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FONTS = join(HERE, 'fonts');
@@ -199,9 +200,42 @@ function pusula(cx, cy, R) {
   return { svg: dis + halka + ic + ibre + gobek + kuzey, css };
 }
 
-// ------------------------------------------------------------------ başlık
+// ------------------------------------------------------------------ metinler
 
-const OZELLIKLER = ['Fiyat uyarısı', 'Acil haberler', 'Günlük özet', 'Plan hatırlatması', 'Birikim özeti', 'Strateji testi', 'Dört dil'];
+// README İngilizcedir; görsellerin metinleri burada. Başka dil eklemek için aynı biçimde bir blok yeter.
+const METIN = {
+  en: {
+    harf: 'en',
+    ozellikler: ['Price alerts', 'Urgent news', 'Morning brief', 'Plan reminders', 'Savings summary', 'Strategy test', 'Four languages'],
+    kunyeSol: 'N 000° · SAVINGS WATCHDOG',
+    kunyeSag: 'TELEGRAM · MIT',
+    slogan: 'You save; it keeps watch.',
+    sinir: 'No buy/sell advice · no price predictions',
+    baslikDesc: 'You save; it keeps watch. A savings watchdog on Telegram: price alerts, urgent news, a morning brief, plan reminders, a savings summary and a strategy test, in four languages. No buy/sell advice, no price predictions.',
+    dugme: { site: 'Live site', telegram: 'Open in Telegram', test: 'Strategy test desk', kur: 'Run your own copy' },
+    esik: 'THRESHOLD',
+    haber: ['HACK', 'BANKRUPT', 'BAN'],
+    plan: ['BUY DAY', 'HOLDING DONE', 'YEAR STATEMENT'],
+    birikim: ['INVESTED', 'AVG. COST', 'VALUE NOW'],
+    test: ['RULE', 'HOLD'],
+    kartlar: {
+      fiyat: ['5 COINS · 1H/24H/7D', 'Price alerts', 'Tells you when a threshold is hit.'],
+      haber: ['10 OUTLETS + BINANCE', 'Urgent news', 'Hacks, bankruptcies, bans: fast.'],
+      ozet: ['EVERY MORNING', 'Morning brief', 'Prices, the market, five headlines.'],
+      plan: ['CALENDAR', 'Plan reminders', 'Your buy day and holding period.'],
+      birikim: ['/buy · /status', 'Savings summary', 'Invested, average cost, value.'],
+      test: ['ON THE SITE', 'Strategy test desk', 'Try a rule on past prices.'],
+    },
+    neYapmaz: 'What it does not do',
+    guven: [
+      ['No exchange login', 'you type your purchases'],
+      ['No passwords', 'no keys or seed words either'],
+      ['No buy/sell calls', 'information, not advice'],
+    ],
+    guvenDesc: 'No exchange login: you type your purchases. No passwords: no API keys or seed words either. No buy/sell calls: information, not advice.',
+  },
+};
+let M = METIN.en;
 
 function baslik() {
   const W = 1000;
@@ -221,13 +255,13 @@ function baslik() {
 
   // üst köşe yazıları
   const kunye =
-    T(58, 64, 'N 000° · BİRİKİM NÖBETÇİSİ', { aile: 'mono', size: 19, fill: C.mistDim, ls: 2.5 }) +
-    T(W - 58, 64, 'TELEGRAM · MIT', { aile: 'mono', size: 19, fill: C.mistDim, ls: 2.5, anchor: 'end' });
+    T(58, 64, M.kunyeSol, { aile: 'mono', size: 19, fill: C.mistDim, ls: 2.5 }) +
+    T(W - 58, 64, M.kunyeSag, { aile: 'mono', size: 19, fill: C.mistDim, ls: 2.5, anchor: 'end' });
 
   // ad, slogan, sınır
   const ad = T(cx, 408, 'Kripto Asistan', { aile: 'serif', size: 118, anchor: 'middle', cls: 'r1' });
-  const slogan = T(cx, 470, 'Sen biriktir; o izlesin.', { aile: 'it', size: 50, fill: C.gold, anchor: 'middle', cls: 'r2' });
-  const sinirMetin = 'Al-sat önerisi vermez · fiyat tahmini yapmaz';
+  const slogan = T(cx, 470, M.slogan, { aile: 'it', size: 50, fill: C.gold, anchor: 'middle', cls: 'r2' });
+  const sinirMetin = M.sinir;
   const sinirW = tw(sinirMetin, 23, 'sans', { kalin: true }) + 48;
   const sinir =
     `<g class="r3"><rect x="${r1(cx - sinirW / 2)}" y="497" width="${r1(sinirW)}" height="44" rx="22" fill="${C.void}" fill-opacity=".7" stroke="${C.rule}" stroke-width="1.5"/>` +
@@ -240,8 +274,8 @@ function baslik() {
   const bosluk = 30;
   let x = 0;
   let parca = '';
-  for (const o of OZELLIKLER) {
-    const s = o.toLocaleUpperCase('tr');
+  for (const o of M.ozellikler) {
+    const s = o.toLocaleUpperCase(M.harf);
     parca += T(x, 0, s, { aile: 'mono', size: bs, fill: C.mist, ls: bls });
     x += tw(s, bs, 'mono', { ls: bls }) + bosluk;
     parca += `<rect x="${r1(x - 5)}" y="-13" width="9" height="9" transform="rotate(45 ${r1(x - 0.5)} -8.5)" fill="${C.gold}"/>`;
@@ -265,8 +299,7 @@ function baslik() {
     h: H,
     id,
     title: 'Kripto Asistan',
-    desc:
-      'Sen biriktir; o izlesin. Telegram üzerinden çalışan birikim nöbetçisi: fiyat uyarısı, acil haberler, günlük özet, plan hatırlatması, birikim özeti, strateji testi; dört dilde. Al-sat önerisi vermez, fiyat tahmini yapmaz.',
+    desc: M.baslikDesc,
     css,
     defs: z.defs + parilti,
     body:
@@ -374,7 +407,7 @@ const CIZIM = {
       svg:
         `<path d="${alan}" fill="url(#${id}-a)"/>` +
         `<line x1="36" y1="${esik}" x2="564" y2="${esik}" stroke="${C.ember}" stroke-opacity=".75" stroke-width="2" stroke-dasharray="7 7"/>` +
-        T(36, esik + 26, 'EŞİK', { aile: 'mono', size: 18, fill: C.ember, ls: 2 }) +
+        T(36, esik + 26, M.esik, { aile: 'mono', size: 18, fill: C.ember, ls: 2 }) +
         cizilen(pts) +
         `<circle class="ping" cx="${r1(kx)}" cy="${esik}" r="16" fill="none" stroke="${C.ember}" stroke-width="2"/>` +
         `<circle cx="${r1(kx)}" cy="${esik}" r="6.5" fill="${C.ember}"/>`,
@@ -384,9 +417,9 @@ const CIZIM = {
   // Üç manşet satırı sırayla gelir; ilki acil (köz rengi nokta).
   haber() {
     const satirlar = [
-      { etiket: 'HACK', renk: C.ember, boy: 300, saat: '09:15' },
-      { etiket: 'İFLAS', renk: C.goldLo, boy: 250, saat: '09:30' },
-      { etiket: 'YASAK', renk: C.goldLo, boy: 280, saat: '09:45' },
+      { etiket: M.haber[0], renk: C.ember, boy: 300, saat: '09:15' },
+      { etiket: M.haber[1], renk: C.goldLo, boy: 250, saat: '09:30' },
+      { etiket: M.haber[2], renk: C.goldLo, boy: 280, saat: '09:45' },
     ];
     let s = '';
     satirlar.forEach((r, i) => {
@@ -462,9 +495,9 @@ const CIZIM = {
       }
     const lx = 330;
     const lejant = [
-      [`<rect x="${lx}" y="90" width="18" height="18" rx="4" fill="${C.gold}"/>`, 'ALIM GÜNÜ', C.foam, 105],
-      [`<rect x="${lx + 1}" y="129" width="16" height="16" rx="4" fill="none" stroke="${C.ember}" stroke-width="2"/>`, 'BEKLEME DOLDU', C.foam, 143],
-      [`<rect x="${lx + 1}" y="167" width="16" height="16" rx="4" fill="none" stroke="${C.mist}" stroke-width="2" stroke-dasharray="4 3"/>`, 'YIL DÖKÜMÜ', C.foam, 181],
+      [`<rect x="${lx}" y="90" width="18" height="18" rx="4" fill="${C.gold}"/>`, M.plan[0], C.foam, 105],
+      [`<rect x="${lx + 1}" y="129" width="16" height="16" rx="4" fill="none" stroke="${C.ember}" stroke-width="2"/>`, M.plan[1], C.foam, 143],
+      [`<rect x="${lx + 1}" y="167" width="16" height="16" rx="4" fill="none" stroke="${C.mist}" stroke-width="2" stroke-dasharray="4 3"/>`, M.plan[2], C.foam, 181],
     ];
     for (const [isaret, metin, renk, y] of lejant) s += isaret + T(lx + 30, y, metin, { aile: 'mono', size: 19, fill: renk, ls: 1.5 });
     return { svg: s };
@@ -483,9 +516,9 @@ const CIZIM = {
     }
     const lx = 362;
     const satir = [
-      ['TOPLAM', 170],
-      ['ORT. MALİYET', 120],
-      ['GÜNCEL DEĞER', 150],
+      [M.birikim[0], 170],
+      [M.birikim[1], 120],
+      [M.birikim[2], 150],
     ];
     satir.forEach(([ad, boy], i) => {
       const y = 98 + i * 40;
@@ -530,32 +563,28 @@ const CIZIM = {
         nokta(cik, C.ember) +
         nokta(gir, C.goldHi) +
         `<line x1="384" y1="78" x2="410" y2="78" stroke="${C.gold}" stroke-width="3.2" stroke-linecap="round"/>` +
-        T(418, 84, 'KURAL', { aile: 'mono', size: 17, fill: C.foam, ls: 1.5 }) +
+        T(418, 84, M.test[0], { aile: 'mono', size: 17, fill: C.foam, ls: 1.5 }) +
         `<line x1="384" y1="104" x2="410" y2="104" stroke="${C.mistDim}" stroke-width="2.4" stroke-dasharray="6 5"/>` +
-        T(418, 110, 'AL-TUT', { aile: 'mono', size: 17, fill: C.mist, ls: 1.5 }),
+        T(418, 110, M.test[1], { aile: 'mono', size: 17, fill: C.mist, ls: 1.5 }),
     };
   },
 };
 
-const KARTLAR = [
-  { ad: 'fiyat', no: '01', etiket: 'BEŞ COİN · 1S · 24S · 7G', baslik: 'Fiyat uyarısı', satir: 'Eşik aşılınca hemen haber verir.' },
-  { ad: 'haber', no: '02', etiket: 'ON YAYIN + BİNANCE', baslik: 'Acil haberler', satir: 'Hack, iflas, yasak: çeyrek saatte.' },
-  { ad: 'ozet', no: '03', etiket: 'HER SABAH', baslik: 'Günlük özet', satir: 'Fiyatlar, piyasa ve beş haber.' },
-  { ad: 'plan', no: '04', etiket: 'TAKVİM', baslik: 'Plan hatırlatması', satir: 'Alım günü ve bekleme süresi.' },
-  { ad: 'birikim', no: '05', etiket: '/alim · /durum', baslik: 'Birikim özeti', satir: 'Toplam, ortalama maliyet, değer.' },
-  { ad: 'test', no: '06', etiket: 'SİTEDE · /test', baslik: 'Strateji test masası', satir: 'Bir kuralı geçmiş fiyatta dene.' },
-];
+const KARTLAR = ['fiyat', 'haber', 'ozet', 'plan', 'birikim', 'test'];
 
-function kart(k) {
+function kart(ad, sira) {
+  const [etiket, baslik, satir] = M.kartlar[ad];
+  const k = { ad, no: String(sira + 1).padStart(2, '0'), etiket, baslik, satir };
+
   const id = `k${k.ad}`;
   const z = zemin(id, KW, KH, { rx: 24, fill: C.deck, izgara: 30 });
   const c = CIZIM[k.ad](id);
   const bs = sigdir(k.baslik, 60, KW - 72, 'serif');
   const ss = sigdir(k.satir, 31, KW - 72, 'sans', { kalin: true });
   const ust =
-    T(36, 50, k.no, { aile: 'mono', size: 19, fill: C.gold, ls: 2 }) +
+    T(36, 52, k.no, { aile: 'mono', size: 22, fill: C.gold, ls: 2 }) +
     `<line x1="72" y1="44" x2="96" y2="44" stroke="${C.goldDeep}" stroke-width="1.5"/>` +
-    T(KW - 36, 50, k.etiket, { aile: 'mono', size: 17, fill: C.mistDim, ls: 2, anchor: 'end' });
+    T(KW - 36, 52, k.etiket, { aile: 'mono', size: sigdir(k.etiket, 22, 400, 'mono', { ls: 1.5 }), fill: C.mist, ls: 1.5, anchor: 'end' });
   const alt =
     `<line x1="36" y1="226" x2="${KW - 36}" y2="226" stroke="${C.rule}" stroke-width="1.5"/>` +
     T(36, 286, k.baslik, { aile: 'serif', size: bs }) +
@@ -579,24 +608,13 @@ function guven() {
   const H = 250;
   const id = 'g';
   const z = zemin(id, W, H, { rx: 24, fill: C.hull, izgara: 40 });
-  const ogeler = [
-    {
-      baslik: 'Borsaya bağlanmaz',
-      alt: 'alımları sen yazarsın',
-      simge: `<path d="M-14 4l-6 6a7 7 0 0 0 10 10l6-6M14-4l6-6a7 7 0 0 0-10-10l-6 6"/><path d="M-5 5l10-10" stroke-opacity=".35"/>`,
-    },
-    {
-      baslik: 'Şifre istemez',
-      alt: 'anahtar ya da kelime de',
-      simge: `<rect x="-14" y="-3" width="28" height="22" rx="5"/><path d="M-8-3v-6a8 8 0 0 1 16 0v6"/><circle cx="0" cy="8" r="2.5"/>`,
-    },
-    {
-      baslik: 'Al-sat demez',
-      alt: 'bilgi verir, tavsiye vermez',
-      simge: `<path d="M-18 12l10-10 7 6 13-14"/><path d="M6-6h6v6"/>`,
-    },
+  const simgeler = [
+    `<path d="M-14 4l-6 6a7 7 0 0 0 10 10l6-6M14-4l6-6a7 7 0 0 0-10-10l-6 6"/><path d="M-5 5l10-10" stroke-opacity=".35"/>`,
+    `<rect x="-14" y="-3" width="28" height="22" rx="5"/><path d="M-8-3v-6a8 8 0 0 1 16 0v6"/><circle cx="0" cy="8" r="2.5"/>`,
+    `<path d="M-18 12l10-10 7 6 13-14"/><path d="M6-6h6v6"/>`,
   ];
   let s = '';
+  const ogeler = M.guven.map(([baslik, alt], i) => ({ baslik, alt, simge: simgeler[i] }));
   ogeler.forEach((o, i) => {
     const cx = 167 + i * 333;
     const cy = 80;
@@ -612,8 +630,161 @@ function guven() {
     w: W,
     h: H,
     id,
-    title: 'Ne yapmaz',
-    desc: 'Borsaya bağlanmaz: alımları sen yazarsın. Şifre istemez: anahtar ya da kurtarma kelimesi de istemez. Al-sat demez: bilgi verir, tavsiye vermez.',
+    title: M.neYapmaz,
+    desc: M.guvenDesc,
+    defs: z.defs,
+    body: `<g clip-path="url(#${id}-c)">${z.alt}${s}</g>${z.ust}${kosebent(W, H, 14, 20, C.goldDeep)}`,
+  });
+}
+
+// ------------------------------------------------------------------ örnek sohbet
+
+// Mesajlar botun kendi metinleridir (src/i18n.js); yalnızca rakamlar ve tarihler örnek.
+// Baştaki emoji atılır: gömülü yazı tiplerinde yok, sistemden sisteme farklı görünür.
+const emojisiz = (t) => t.replace(/^[\p{Extended_Pictographic}️\s]+/u, '');
+
+// <b>…</b> içeren satırı kalın/ince parçalara ayırıp kelime kelime sarar.
+function sar(metin, size, maxW) {
+  const satirlar = [];
+  for (const paragraf of metin.split('\n')) {
+    if (!paragraf.trim()) {
+      satirlar.push([]);
+      continue;
+    }
+    const kelimeler = [];
+    let kalin = false;
+    for (const parca of paragraf.split(/(<\/?b>)/)) {
+      if (parca === '<b>') kalin = true;
+      else if (parca === '</b>') kalin = false;
+      else for (const k of parca.split(/(\s+)/)) if (k) kelimeler.push({ k, kalin });
+    }
+    let satir = [];
+    let w = 0;
+    for (const p of kelimeler) {
+      const pw = tw(p.k, size, 'sans', { kalin: p.kalin });
+      if (satir.length && w + pw > maxW && p.k.trim()) {
+        satirlar.push(satir);
+        satir = [];
+        w = 0;
+      }
+      if (!satir.length && !p.k.trim()) continue;
+      satir.push(p);
+      w += pw;
+    }
+    satirlar.push(satir);
+  }
+  return satirlar;
+}
+
+function sohbet() {
+  const bot = strings('en');
+  const W = 1000;
+  const id = 's';
+  const fs = 27;
+  const lh = 39;
+  const maxW = 640;
+  const mesajlar = [
+    { etiket: 'WHEN THE PRICE MOVES', metin: `${emojisiz(bot.alertDown(bot.window.day, '8.2'))}\nbitcoin: €78,400\n\n${bot.alertNote}` },
+    { etiket: 'TWO DAYS BEFORE YOUR BUY DAY', metin: emojisiz(bot.planSoon) },
+    { sen: true, metin: '/buy 50' },
+    { metin: bot.buySaved({ date: '2026-12-03', amount: '€50.00', qty: '0.000638 BTC', free: '2027-12-04' }) },
+    { etiket: 'WHEN A HOLDING PERIOD ENDS', metin: emojisiz(bot.holdDone({ date: '2025-12-03', qty: '0.000611 BTC' })) },
+  ];
+  let y = 136;
+  let govde = '';
+  let css = '';
+  const n = mesajlar.length;
+  mesajlar.forEach((m, i) => {
+    let g = '';
+    if (m.etiket) {
+      g += `<circle cx="48" cy="${y + 2}" r="5" fill="${i === 0 ? C.ember : C.gold}"/>` + T(62, y + 9, m.etiket, { aile: 'mono', size: 20, fill: C.mistDim, ls: 2 });
+      y += 26;
+    }
+    if (m.sen) {
+      const bw = tw(m.metin, 28, 'mono') + 48;
+      g += `<rect x="${r1(W - 40 - bw)}" y="${y}" width="${r1(bw)}" height="58" rx="18" fill="#241c0e" stroke="${C.goldLo}" stroke-width="1.5"/>` + T(W - 40 - 24, y + 39, m.metin, { aile: 'mono', size: 28, fill: C.goldHi, anchor: 'end' });
+      y += 58;
+    } else {
+      const satirlar = sar(m.metin, fs, maxW);
+      const enGenis = Math.max(...satirlar.map((s) => s.reduce((t, p) => t + tw(p.k, fs, 'sans', { kalin: p.kalin }), 0)));
+      const bh = satirlar.length * lh + 30;
+      g += `<rect x="40" y="${y}" width="${r1(enGenis + 52)}" height="${bh}" rx="18" fill="${C.bezel}" stroke="${C.rule}" stroke-width="1.5"/>`;
+      satirlar.forEach((s, j) => {
+        if (!s.length) return;
+        const ic = s.map((p) => (p.kalin ? `<tspan font-weight="700" fill="${C.foam}">${esc(p.k)}</tspan>` : esc(p.k))).join('');
+        g += `<text x="66" y="${r1(y + 15 + lh * (j + 0.75))}" class="sans" font-size="${fs}" fill="${C.mist}" xml:space="preserve">${ic}</text>`;
+      });
+      y += bh;
+    }
+    y += 30;
+    const bas = Math.round(3 + i * 13);
+    govde += `<g class="sm${i}">${g}</g>`;
+    css += `.sm${i}{animation:sm${i} 20s cubic-bezier(.22,1,.36,1) infinite both}@keyframes sm${i}{0%,${bas}%{opacity:0;transform:translateY(14px)}${bas + 4}%,93%{opacity:1;transform:none}98%,100%{opacity:0}}`;
+  });
+  const H = y + 54;
+  const z = zemin(id, W, H, { rx: 28, fill: C.hull, izgara: 40 });
+  const ust =
+    `<rect width="${W}" height="96" fill="${C.deck}"/><line x1="0" y1="96" x2="${W}" y2="96" stroke="${C.rule}" stroke-width="1.5"/>` +
+    `<circle cx="66" cy="48" r="28" fill="${C.bezel}" stroke="${C.goldLo}" stroke-width="2"/>` +
+    `<path d="M66 28l6 20-6 20-6-20z" fill="${C.bezel}" stroke="${C.goldLo}" stroke-width="1.5"/><path d="M66 28l6 20h-12z" fill="${C.goldHi}"/>` +
+    T(112, 46, 'Kripto Asistan', { aile: 'sans', size: 30, weight: 600 }) +
+    T(112, 76, 'bot · checks every 15 minutes', { aile: 'mono', size: 19, fill: C.mistDim, ls: 1 }) +
+    `<circle class="ping" cx="${W - 60}" cy="48" r="16" fill="none" stroke="${C.goldHi}" stroke-width="2"/><circle cx="${W - 60}" cy="48" r="6" fill="${C.gold}"/>`;
+  const alt = T(40, H - 24, 'Real bot messages; numbers and dates are examples.', { aile: 'it', size: 24, fill: C.mistDim });
+  return svg({
+    w: W,
+    h: H,
+    id,
+    title: 'Example messages',
+    desc: mesajlar.map((m) => (m.sen ? `You: ${m.metin}` : `${m.etiket ? m.etiket.toLowerCase() + ': ' : ''}${m.metin.replace(/<[^>]+>/g, '').replace(/\n+/g, ' ')}`)).join(' / '),
+    css,
+    defs: z.defs,
+    body: `<g clip-path="url(#${id}-c)">${z.alt}${ust}${govde}${alt}</g>${z.ust}`,
+  });
+}
+
+// ------------------------------------------------------------------ nasıl çalışır
+
+function akis() {
+  const W = 1000;
+  const H = 440;
+  const id = 'a';
+  const z = zemin(id, W, H, { rx: 24, fill: C.hull, izgara: 40 });
+  const kaynaklar = [
+    ['Prices', 'CoinGecko · Kraken'],
+    ['News', '10 outlets + Binance'],
+    ['Your plan', 'purchases you type'],
+  ];
+  const cx = 560;
+  const cy = 210;
+  let s = '';
+  kaynaklar.forEach(([ad, alt], i) => {
+    const y = 48 + i * 116;
+    s +=
+      `<rect x="40" y="${y}" width="270" height="92" rx="16" fill="${C.deck}" stroke="${C.rule}" stroke-width="1.5"/>` +
+      T(66, y + 42, ad, { aile: 'sans', size: 31, weight: 600 }) +
+      T(66, y + 72, alt, { aile: 'mono', size: sigdir(alt, 19, 224, 'mono'), fill: C.mist }) +
+      `<path class="akan" d="M310 ${y + 46}C400 ${y + 46} 400 ${cy} ${cx - 86} ${cy}" fill="none" stroke="${C.gold}" stroke-width="2.5" stroke-dasharray="8 10"/>`;
+  });
+  const p = pusula(cx, cy, 52);
+  s +=
+    `<circle cx="${cx}" cy="${cy}" r="86" fill="${C.deck}" stroke="${C.rule}" stroke-width="1.5"/>` +
+    p.svg.replace(/<g class="dis">[\s\S]*?<\/g><g class="halka">/, '<g class="halka">') +
+    T(cx, cy + 128, 'Assistant', { aile: 'serif', size: 40, anchor: 'middle' }) +
+    T(cx, cy + 162, 'EVERY 15 MINUTES', { aile: 'mono', size: 19, fill: C.gold, anchor: 'middle', ls: 2 }) +
+    `<path class="akan" d="M${cx + 86} ${cy}H736" fill="none" stroke="${C.gold}" stroke-width="2.5" stroke-dasharray="8 10"/>` +
+    `<rect x="736" y="${cy - 70}" width="224" height="140" rx="16" fill="${C.deck}" stroke="${C.goldLo}" stroke-width="1.5"/>` +
+    `<g transform="translate(760 ${cy - 46})" fill="none" stroke="${C.gold}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${SIMGE.telegram}</g>` +
+    T(804, cy - 20, 'Telegram', { aile: 'sans', size: 31, weight: 600 }) +
+    T(760, cy + 26, 'one message, only', { aile: 'mono', size: 18, fill: C.mist }) +
+    T(760, cy + 52, 'when it matters', { aile: 'mono', size: 18, fill: C.mist });
+  return svg({
+    w: W,
+    h: H,
+    id,
+    title: 'How it works',
+    desc: 'Prices (CoinGecko, Kraken), news (ten outlets and Binance announcements) and your own plan flow into the assistant, which checks every 15 minutes and sends you one Telegram message only when something matters.',
+    css: p.css + `.akan{animation:akan 1.6s linear infinite}@keyframes akan{to{stroke-dashoffset:-36}}`,
     defs: z.defs,
     body: `<g clip-path="url(#${id}-c)">${z.alt}${s}</g>${z.ust}${kosebent(W, H, 14, 20, C.goldDeep)}`,
   });
@@ -686,13 +857,15 @@ function gom(dosyalar) {
 
 const dosyalar = {
   'baslik.svg': baslik(),
-  'dugme-site.svg': dugme('site', 'Canlı site', SIMGE.site, { ana: true }),
-  'dugme-telegram.svg': dugme('telegram', "Telegram'da aç", SIMGE.telegram),
-  'dugme-test.svg': dugme('test', 'Strateji test masası', SIMGE.test),
-  'dugme-kur.svg': dugme('kur', 'Kendi kopyanı kur', SIMGE.kur),
+  'dugme-site.svg': dugme('site', M.dugme.site, SIMGE.site, { ana: true }),
+  'dugme-telegram.svg': dugme('telegram', M.dugme.telegram, SIMGE.telegram),
+  'dugme-test.svg': dugme('test', M.dugme.test, SIMGE.test),
+  'dugme-kur.svg': dugme('kur', M.dugme.kur, SIMGE.kur),
   'ne-yapmaz.svg': guven(),
+  'sohbet.svg': sohbet(),
+  'akis.svg': akis(),
 };
-for (const k of KARTLAR) dosyalar[`kart-${k.ad}.svg`] = kart(k);
+KARTLAR.forEach((ad, i) => (dosyalar[`kart-${ad}.svg`] = kart(ad, i)));
 
 mkdirSync(OUT, { recursive: true });
 for (const [ad, metin] of Object.entries(gom(dosyalar))) {

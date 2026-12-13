@@ -4,6 +4,7 @@
 //   GET / → tanıtım sayfası (tarayıcının dilinde); /tr /de /en /fa → o dilde
 //   GET|POST /{dil}/test → strateji test masası (geçmiş veride deneme; betiksiz sayfa)
 //   GET /health → kurulum durumu (gizli değer içermez)
+//   GET /badge.svg → canlı durum rozeti (README'de; son fiyat ölçümünün zamanı)
 //   GET /setup → Telegram webhook'unu bu Worker'a bağlar (gizli değeri kendisi üretir, KV'de saklar)
 //                ve botun profilini (açıklama, komut menüsü) dört dilde yazar
 // Bu dosya yalnızca varsayılan nesneyi dışa verir: Workers çalışma ortamı giriş dosyasındaki her
@@ -19,6 +20,7 @@ import { setupProfile } from './profile.js';
 import { loadMarket } from './state.js';
 import { LANGS } from './i18n.js';
 import { testDesk } from './backtest/route.js';
+import { badgeSvg } from './badge.js';
 
 // /setup ile üretilen gizli değer önceliklidir; yoksa elle girilmiş WEBHOOK_SECRET kullanılır.
 async function webhookSecret(env) {
@@ -73,6 +75,19 @@ export default {
     // Arama motorları ayar bileşimlerini tek tek gezmesin (her biri ayrı bir hesap demektir).
     if (request.method === 'GET' && url.pathname === '/robots.txt') {
       return new Response('User-agent: *\nDisallow: /*/test?\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+    }
+
+    // README'deki canlı rozet. Önbellekte durmasın: GitHub'ın görsel vekili her açılışta yeniden ister.
+    if (request.method === 'GET' && url.pathname === '/badge.svg') {
+      const market = env.STATE ? await loadMarket(env.STATE).catch(() => null) : null;
+      return new Response(badgeSvg(market, Date.now(), url.searchParams.get('lang') || 'en'), {
+        headers: {
+          'content-type': 'image/svg+xml; charset=utf-8',
+          'cache-control': 'no-cache, no-store, max-age=0, must-revalidate',
+          'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
+          'x-content-type-options': 'nosniff',
+        },
+      });
     }
 
     if (request.method === 'GET' && url.pathname === '/health') {
