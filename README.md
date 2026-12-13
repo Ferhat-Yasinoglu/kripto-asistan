@@ -4,7 +4,7 @@
 
 <a href="https://kripto-asistan.fyajan.com/en"><img src="docs/readme/dugme-site.svg" height="44" alt="Live site"></a>
 <a href="https://t.me/fy_kripto_asistan_bot"><img src="docs/readme/dugme-telegram.svg" height="44" alt="Open in Telegram"></a>
-<a href="https://kripto-asistan.fyajan.com/en/test"><img src="docs/readme/dugme-test.svg" height="44" alt="Strategy test desk"></a>
+<a href="https://kripto-asistan.fyajan.com/en#test"><img src="docs/readme/dugme-test.svg" height="44" alt="Strategy test desk"></a>
 <a href="#run-your-own-copy"><img src="docs/readme/dugme-kur.svg" height="44" alt="Run your own copy"></a>
 
 <a href="https://kripto-asistan.fyajan.com/health"><img src="https://kripto-asistan.fyajan.com/badge.svg" height="28" alt="Live status of the shared bot: when it last checked prices and how many coins it watches"></a>
@@ -34,7 +34,7 @@ stores is your chat id and the purchases you type; `/forget` deletes everything.
 
 **Contents:** [Example messages](#example-messages) · [Who it is for](#who-it-is-for) · [What it does](#what-it-does) ·
 [What it does not do](#what-it-does-not-do) · [Commands](#commands) · [Run your own copy](#run-your-own-copy) ·
-[Shared mode](#shared-mode-optional) · [Landing page](#landing-page) · [Strategy test desk](#strategy-test-desk) ·
+[Shared mode](#shared-mode-optional) · [Live dashboard](#live-dashboard) · [Strategy test desk](#strategy-test-desk) ·
 [Settings](#settings) · [Where your data goes](#where-your-data-goes) · [How it works](#how-it-works) ·
 [Development](#development) · [License](#license)
 
@@ -43,7 +43,7 @@ stores is your chat id and the purchases you type; `/forget` deletes everything.
 | **What** | One Cloudflare Worker and one Telegram bot |
 | **For** | Someone new to crypto who buys Bitcoin regularly and holds it for years |
 | **Cost** | The free Cloudflare plan is enough; AI summaries are optional and paid |
-| **Live site** | [kripto-asistan.fyajan.com](https://kripto-asistan.fyajan.com/en) (four languages; strategy test desk at `/en/test`) |
+| **Live site** | [kripto-asistan.fyajan.com](https://kripto-asistan.fyajan.com/en) (four languages; one page: markets, news, strategy test, bot) |
 | **Try it now** | [@fy_kripto_asistan_bot](https://t.me/fy_kripto_asistan_bot) (shared mode, up to 40 users) |
 | **Your own copy** | Six steps from a phone browser, no computer needed |
 | **Languages** | English, German, Turkish and Persian (bot and site) |
@@ -74,7 +74,7 @@ person; `/brief off` stops the morning brief.
 - **Morning brief:** prices, the state of the market and five top headlines, most important first.
 - **Plan reminders:** your regular buy day, the day a purchase completes its holding period, a statement nudge each new year.
 - **Savings summary:** total invested, average cost and current value, from the purchases you log by hand.
-- **Strategy test desk:** tries a trading rule or a regular savings plan on past prices on the site, compares it with
+- **Strategy test desk:** tries a trading rule or a regular savings plan on past prices on the dashboard, compares it with
   buy and hold and explains the result in plain words. [Details below](#strategy-test-desk).
 - **Explanations (optional):** with an AI key it summarises news in plain language and answers your questions. Everything
   else works for free without one.
@@ -101,7 +101,7 @@ person; `/brief off` stops the morning brief.
 | `/news` | Latest news |
 | `/market` | The whole market and the biggest movers |
 | `/brief` | The daily brief now; `/brief off` stops the morning brief, `/brief on` restarts it |
-| `/test` | The address of the strategy test desk |
+| `/test` | The address of the dashboard's strategy test |
 | `/ask …` | A plain-language explanation (needs an AI key; off in shared mode) |
 | `/forget` | Deletes all your records and stops notifications (shared mode only) |
 | `/lang de` | Changes the language: `en`, `de`, `tr`, `fa` |
@@ -151,7 +151,7 @@ If you prefer the command line: `npm install`, `npx wrangler login`, `npx wrangl
 ## Shared mode (optional)
 
 The default deployment is for one person. With `PUBLIC_MODE` set to `true` and `BOT_USERNAME` set to the bot's username,
-the bot serves everyone who sends `/start`, and the Worker's root address shows a landing page with an «Open in Telegram»
+the bot serves everyone who sends `/start`, and the Worker's root address shows the live dashboard with an «Open in Telegram»
 button. Both can be added as plain variables in the Cloudflare dashboard.
 
 - Each user's purchases and buy day are kept separately under their chat id; `/forget` deletes them all.
@@ -162,33 +162,41 @@ button. Both can be added as plain variables in the Cloudflare dashboard.
 - Whoever runs the bot holds other people's data and must provide the notices their country requires (in Germany, for
   example, an Impressum and a Datenschutzerklärung); `OPERATOR_CONTACT` is shown on the page.
 
-## Landing page
+## Live dashboard
 
-The Worker's root address shows a one-page introduction. In shared mode the button opens the bot; in single-user mode it
-opens this repository. This repository's live page: [kripto-asistan.fyajan.com](https://kripto-asistan.fyajan.com/en).
+The site is a single page that looks and works like a crypto market dashboard. In shared mode its button opens the
+bot; in single-user mode it opens this repository. This repository's live page:
+[kripto-asistan.fyajan.com](https://kripto-asistan.fyajan.com/en).
 
+- **Ticker and market overview:** a scrolling price tape, then four cards: the total market's 24-hour change, Bitcoin's
+  share of the market, the Fear & Greed index on a gauge, and whether USDT and USDC hold their $1 peg.
+- **Markets table:** for each watched coin its rank, price, 1-hour, 24-hour and 7-day change, market value, 24-hour
+  volume and a 7-day mini chart (green when up, red when down), with a «Test» link that opens the strategy test on that
+  coin. On a phone the table keeps price, 24h and the mini chart.
+- **Latest news:** the newest items from the bot's news pool, urgent and watched ones marked, each with its outlet and
+  age. Links go straight to the outlet.
+- **Strategy test** and **Telegram bot** sections below (see the next section).
+- **It updates itself:** the bot measures prices and reads the news every 15 minutes; the page shows that latest reading
+  and says how old it is. The page itself makes no outside requests, runs no scripts and loads no outside resources.
 - **Four languages:** `/` follows the browser's language; `/en`, `/de`, `/tr`, `/fa` open that language directly. Persian
-  runs right to left.
-- **Live price strip:** for each watched coin, the price the bot last measured and its 24-hour and 7-day change. The page
-  makes no outside requests; the numbers come from the bot's latest reading, with its time shown below. Without a reading
-  the strip is hidden.
-- **Motion:** the compass, the sample chat, the scrolling strip and sections that appear as you scroll are animated with
-  CSS only. No scripts, tracking or outside resources; «reduce motion» stops all of it.
+  runs right to left. «Reduce motion» stops the ticker and all other animation.
 
-<p align="center"><img src="docs/landing.png" width="100%" alt="The landing page in English: a headline, an Open in Telegram button, a sample chat, a live price table for BTC, ETH, SOL, XRP and BNB, feature cards, what it does not do, what it stores, and the strategy test desk"></p>
+<p align="center"><img src="docs/dashboard.png" width="100%" alt="The live dashboard in English: a price ticker, four market cards (total market change, Bitcoin dominance, Fear and Greed gauge, stablecoins), a markets table with 7-day mini charts, latest news with urgent and watched tags, the strategy test and the Telegram bot section"></p>
 
 ## Strategy test desk
 
-At `/en/test` (and `/de/test`, `/tr/test`, `/fa/test`) there is a test desk: pick a rule and it works out what would
-have happened on past prices. **It is not buy/sell advice; it only does the sums on past data and says nothing about the
+The dashboard's «Strategy test» section (`/en#test`) works out what a plan or a rule would have done on past prices. It
+starts with the simplest case for savers, buying BTC for the same amount every month, and asks for four things only:
+coin, plan or rule, amount, period. Windows, dates, costs, exit rules and CSV upload sit under «Advanced settings». **It is not buy/sell advice; it only does the sums on past data and says nothing about the
 future.**
 
-<p align="center"><img src="docs/test-desk.png" width="100%" alt="The strategy test desk: settings on the left (coin, daily or weekly data, rule, windows), result boxes on the right, an «in plain words» summary and an account value chart comparing the rule with buy and hold"></p>
+<p align="center"><img src="docs/test-desk.png" width="100%" alt="The strategy test: four simple steps on the left (coin, plan or rule, amount, period), and on the right a two-bar summary (money invested and its value today), an «in plain words» summary and a chart"></p>
 
 - **Rules:** moving-average crossover (SMA or EMA), RSI, Bollinger bands, MACD, buy and hold, and regular purchases (a
   fixed amount every month or week). Every window and threshold can be set.
 - **Money and costs:** starting capital, fee, slippage; optional stop-loss, trailing stop and take-profit.
-- **Result:** final value, total and yearly return, biggest fall and how long it lasted, win rate, Sharpe, Sortino,
+- **Result:** first a two-line summary with bars (the rule against buy and hold, or for regular purchases the money paid
+  in against its value), then the plain-words summary and one chart. Everything else is behind «Show all details»: final value, total and yearly return, biggest fall and how long it lasted, win rate, Sharpe, Sortino,
   Calmar, Omega, profit factor, the list of trades and returns year by year, each next to buy and hold. Below that, a
   plain-words summary: what it made, how far it sank at the worst moment, what the costs took, and how many trades the
   result rests on.
@@ -203,7 +211,7 @@ future.**
   listing to today (Kraken returns at most 720 candles per request). A candle that has not closed yet is left out.
 - **Your own data:** upload a CSV with a date and a closing price column for a stock, an index or another coin (at most
   400 KB, the last 3000 rows). The file is read in memory and stored nowhere.
-- **The address is the settings:** every test has its own address (`/en/test?c=bitcoin&tf=w&s=ma&f=20&l=50`) that can be
+- **The address is the settings:** every test has its own address (`/en?c=bitcoin&tf=w&s=ma&f=20&l=50#test`) that can be
   saved and shared. A test on an uploaded file has no address.
 
 **How the numbers were checked:** the rules and metrics were written to give the same results as the defaults of the
@@ -241,9 +249,9 @@ Secrets). Redeploy after editing the file; variables added in the dashboard are 
 | `WATCH_KEYWORDS` | see `src/config.js` | Words that get a headline reported the same day |
 | `AI_MODEL` | `claude-opus-5-5` | Used only when a key is set |
 | `PUBLIC_MODE` | empty | `true`: shared mode (see above) |
-| `BOT_USERNAME` | empty | The bot the landing page button opens (without `@`) |
+| `BOT_USERNAME` | empty | The bot the dashboard button opens (without `@`) |
 | `MAX_USERS` | `40` | Maximum users in shared mode |
-| `OPERATOR_CONTACT` | empty | Operator details shown on the landing page |
+| `OPERATOR_CONTACT` | empty | Operator details shown on the dashboard |
 
 ## Where your data goes
 
@@ -279,9 +287,10 @@ header.
 
 | Address | What it does |
 | --- | --- |
-| `GET /` | Landing page (no scripts, no outside resources) |
-| `GET /{lang}/test` | Strategy test desk; the settings live in the address |
-| `POST /{lang}/test` | Test on an uploaded CSV file (at most 400 KB; the file is not stored) |
+| `GET /` | Goes to the dashboard in the browser's language |
+| `GET /{lang}` | Live dashboard: markets, news, strategy test, bot (no scripts, no outside resources); test settings live in the address |
+| `POST /{lang}` | Strategy test on an uploaded CSV file (at most 400 KB; the file is not stored) |
+| `GET /{lang}/test` | Old address of the test desk; moves to `/{lang}#test` |
 | `GET /health` | Setup state; contains no secrets |
 | `GET /badge.svg` | Live status badge (`?lang=en`, `de` or `tr`) |
 | `GET /setup` | Connects the Telegram webhook to this Worker; writes the bot's description and command menu |
@@ -299,12 +308,13 @@ header.
 | `src/ai.js` | Optional AI summary |
 | `src/telegram.js`, `src/setup.js` | Telegram API, webhook setup, ownership |
 | `src/profile.js` | The bot's Telegram profile: description and command menu, in four languages |
-| `src/site.js`, `src/shell.js` | Landing page and the shared page shell (colours, compass mark) |
+| `src/dashboard.js` | The dashboard page: ticker, market cards, markets table, news, bot section (four languages) |
+| `src/site.js`, `src/shell.js` | The bot section's texts, language choice, compass mark |
 | `src/badge.js` | Live status badge |
 | `src/backtest/indicators.js`, `engine.js`, `metrics.js` | Indicators, trade simulation, result metrics |
 | `src/backtest/strategies.js`, `run.js` | Reading and limiting settings, rules, test runs, parameter sweep |
 | `src/backtest/data.js` | Kraken candles, cache, CSV reading |
-| `src/backtest/page.js`, `chart.js`, `format.js`, `route.js` | Page, SVG charts, number formats, requests |
+| `src/backtest/page.js`, `chart.js`, `format.js`, `route.js` | Test section, SVG charts, number formats, page requests |
 | `src/backtest/lang/` | The test desk's texts, in four languages |
 | `src/i18n.js`, `src/config.js`, `src/state.js`, `src/time.js` | Texts, settings, KV, date helpers |
 
@@ -323,11 +333,10 @@ Kraken `OHLC` answers (`interval=1440` and `interval=10080`).
 The animated images in this README (`docs/readme/*.svg`) are generated by `node tools/readme/uret.mjs` (needs Python and
 `pip install fonttools brotli`). No scripts and no outside resources; the fonts (Instrument Serif, Geist, Geist Mono;
 SIL OFL 1.1, licenses in `tools/readme/fonts/`) are embedded in each image, reduced to the letters it uses. The example
-chat uses the bot's own messages from `src/i18n.js`. `docs/landing.png` and `docs/test-desk.png` are screenshots of the
-live English pages (the test desk with Kraken's weekly BTC/EUR candles, `/en/test?c=bitcoin&tf=w&s=ma&f=10&l=30`, 1280
-pixels wide). `docs/cover.png` (source `docs/kaynak/cover.html`, 1280×640 at 2×) is ready to use as the repository's social preview (Settings → Social preview).
+chat uses the bot's own messages from `src/i18n.js`. `docs/dashboard.png` and `docs/test-desk.png` are screenshots of the
+live English page (`/en`, 1280 pixels wide; the test section shows its default, monthly BTC purchases). `docs/cover.png` (source `docs/kaynak/cover.html`, 1280×640 at 2×) is ready to use as the repository's social preview (Settings → Social preview).
 
-To add a language, add one block to `src/i18n.js` (bot) and `src/site.js` (landing page) and one file under
+To add a language, add one block to `src/i18n.js` (bot) and `src/site.js` and `src/dashboard.js` (page) and one file under
 `src/backtest/lang/`. One rule for contributions: the tool never steers anyone to buy or sell.
 
 ## License

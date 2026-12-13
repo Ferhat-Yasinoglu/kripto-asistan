@@ -11,6 +11,12 @@ export default {
   h1: 'Geçmişte ne olurdu?',
   lead: 'Bir kural seç ve geçmiş fiyatlarda dene: ne kazandırırdı, ne kaybettirirdi, hiç dokunmadan tutmaya göre nasıl olurdu.',
   promise: 'Al-sat önerisi değildir. Yalnızca geçmiş veride hesap yapar; geleceği söylemez.',
+  simple: {
+    coin: 'Coin', rule: 'Plan ya da kural', amount: 'Tutar', period: 'Dönem',
+    advanced: 'Gelişmiş ayarlar', advancedHint: 'Tarihler, kural pencereleri, masraflar, çıkış kuralları ve kendi CSV dosyan.',
+    allDetails: 'Bütün ayrıntıları göster', verdict: 'Kısaca', fromTo: 'başlangıç → son',
+    short: { dca: 'Düzenli aynı tutar', hold: 'Bir kez al, bekle', ma: 'İki ortalama', rsi: 'Güç endeksi', bb: 'Fiyat bantları', macd: 'Momentum çizgileri' },
+  },
 
   // Form
   formTitle: 'Ayarlar',

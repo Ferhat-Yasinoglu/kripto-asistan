@@ -408,7 +408,7 @@ export async function handleMessage(env, message, deps = {}) {
     case 'test': {
       // Strateji test masası bir web sayfasıdır; bot yalnızca kullanıcının dilindeki adresi verir.
       if (!deps.origin) return reply(t.unknown);
-      return reply(deskText(cfg.lang).botTest({ url: `${deps.origin}/${cfg.lang}/test` }));
+      return reply(deskText(cfg.lang).botTest({ url: `${deps.origin}/${cfg.lang}#test` }));
     }
 
     case 'forget': {

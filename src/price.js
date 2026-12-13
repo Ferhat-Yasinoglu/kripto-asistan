@@ -65,7 +65,23 @@ export function parseMarket(rows, coin = null) {
     change7d: pick(row.price_change_percentage_7d_in_currency),
     ath: pick(row.ath),
     fromAth: pick(row.ath_change_percentage),
+    // Gösterge tablosu için (sitede gösterilir, uyarılarda kullanılmaz).
+    name: typeof row.name === 'string' ? row.name.slice(0, 40) : null,
+    rank: Number.isInteger(row.market_cap_rank) ? row.market_cap_rank : null,
+    cap: pick(row.market_cap),
+    volume: pick(row.total_volume),
+    high24h: pick(row.high_24h),
+    low24h: pick(row.low_24h),
+    spark: sparkline(row.sparkline_in_7d?.price),
   };
+}
+
+// 7 günlük saatlik fiyatlar (~168) 42 noktaya (4 saatte bir) indirilir; sayfadaki küçük grafik için.
+export function sparkline(prices, points = 42) {
+  const list = (Array.isArray(prices) ? prices : []).filter((v) => Number.isFinite(v) && v > 0);
+  if (list.length < 8) return null;
+  const step = (list.length - 1) / (points - 1);
+  return Array.from({ length: points }, (_, i) => Number(list[Math.round(i * step)].toPrecision(6)));
 }
 
 // İzlenen bütün coinler tek istekte sorulur; yanıtta eksik kalan coin için Kraken'e düşülür.
@@ -73,7 +89,7 @@ export function parseMarket(rows, coin = null) {
 export async function fetchMarkets(env, cfg, fetcher = fetch, coins = cfg.coins) {
   const out = {};
   const url = `${BASE}/coins/markets?vs_currency=${encodeURIComponent(cfg.currency)}`
-    + `&ids=${encodeURIComponent(coins.join(','))}&price_change_percentage=1h,24h,7d`;
+    + `&ids=${encodeURIComponent(coins.join(','))}&price_change_percentage=1h,24h,7d&sparkline=true`;
   try {
     const res = await fetcher(url, { headers: headers(env) });
     if (res.ok) {

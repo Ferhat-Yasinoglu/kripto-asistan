@@ -6,7 +6,7 @@ import { priceAlerts } from '../src/rules.js';
 import { addPurchase, removePurchase, summarize, withHolding, reminders } from '../src/plan.js';
 import { parseFeed, selectNews, decode } from '../src/news.js';
 import { parseCommand, parseAmount, safeEqual, chunk } from '../src/telegram.js';
-import { parseMarket } from '../src/price.js';
+import { parseMarket, sparkline } from '../src/price.js';
 import { strings } from '../src/i18n.js';
 
 const cfg = readConfig({});
@@ -156,7 +156,14 @@ test('telegram: gizli değer karşılaştırma ve uzun mesaj bölme', () => {
 test('fiyat: API yanıtı ayrıştırma', () => {
   assert.equal(parseMarket([]), null);
   assert.equal(parseMarket({ error: 'x' }), null);
-  assert.deepEqual(parseMarket([{ current_price: 1, price_change_percentage_24h: 2 }]), { price: 1, change1h: null, change24h: 2, change7d: null, ath: null, fromAth: null });
+  assert.deepEqual(parseMarket([{ current_price: 1, price_change_percentage_24h: 2 }]), { price: 1, change1h: null, change24h: 2, change7d: null, ath: null, fromAth: null, name: null, rank: null, cap: null, volume: null, high24h: null, low24h: null, spark: null });
+  const rich = parseMarket([{ name: 'Bitcoin', market_cap_rank: 1, market_cap: 2e12, total_volume: 3e10, current_price: 9, sparkline_in_7d: { price: Array.from({ length: 168 }, (_, i) => 100 + i) } }]);
+  assert.equal(rich.name, 'Bitcoin');
+  assert.equal(rich.rank, 1);
+  assert.equal(rich.spark.length, 42);
+  assert.equal(rich.spark[0], 100);
+  assert.equal(rich.spark[41], 267);
+  assert.equal(sparkline([1, 2, 3]), null);
   assert.equal(parseMarket([{ current_price: 1, price_change_percentage_1h_in_currency: -4.5 }]).change1h, -4.5);
 });
 

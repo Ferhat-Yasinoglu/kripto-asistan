@@ -10,6 +10,12 @@ export default {
   h1: 'What would have happened?',
   lead: 'Pick a rule and try it on past prices: what it would have made, what it would have lost, and how it would have compared with simply buying and holding.',
   promise: 'This is not a recommendation to buy or sell. It only does the sums on past data; it says nothing about the future.',
+  simple: {
+    coin: 'Coin', rule: 'Plan or rule', amount: 'Amount', period: 'Period',
+    advanced: 'Advanced settings', advancedHint: 'Dates, rule windows, costs, exit rules and your own CSV file.',
+    allDetails: 'Show all details', verdict: 'At a glance', fromTo: 'start → end',
+    short: { dca: 'Same amount, regularly', hold: 'Buy once, wait', ma: 'Two averages', rsi: 'Strength index', bb: 'Price bands', macd: 'Momentum lines' },
+  },
 
   // Form
   formTitle: 'Settings',

@@ -1,13 +1,7 @@
-// Tanıtım sayfası (GET /). Betik, izleme kodu ya da dış kaynak içermez; metinler sabittir,
-// yapılandırmadan gelen değerler kaçışlanır. Görünüm Pusula'nın tanıtım sayfasının
-// («SEYİR») tasarım dilini izler: her zaman koyu; siyah, altın ve tek bir işaret rengi (kor); serif
-// başlıklar, eş aralıklı küçük etiketler, altın kareli zemin ve köşe işaretli paneller. Hareket yoktur.
+// Telegram botunun tanıtım metinleri (dört dil) ve tarayıcının dilini seçen yardımcı. Metinler panelin
+// «Telegram botu» bölümünde kullanılır (bkz. dashboard.js).
 
-import { esc, strings, formatters, LANGS } from './i18n.js';
-import { REPO, attr, MARK, NAMES, CSS } from './shell.js';
-import { deskText } from './backtest/lang/index.js';
-import { symbolOf } from './config.js';
-import { moodKey } from './overview.js';
+import { LANGS } from './i18n.js';
 
 const TEXT = {
   tr: {
@@ -196,128 +190,9 @@ const TEXT = {
   },
 };
 
-const BUY = { amount: 50, price: 80000, date: '2026-12-03', free: '2027-12-04' };
-
-// Canlı şerit: botun son ölçümü. Hiç ölçüm yoksa gösterilmez (uydurma rakam yazılmaz).
-// snapshot: { coins: { kimlik: { price, change24h, change7d } }, at } — eski tek coinlik kayıt da okunur.
-function liveStrip(t, f, cfg, snapshot, lang, bot) {
-  const coins = snapshot?.coins || (Number.isFinite(snapshot?.price) ? { [cfg.coin]: snapshot } : {});
-  const shown = cfg.coins.filter((c) => Number.isFinite(coins[c]?.price));
-  if (!shown.length) return '';
-  const when = Number.isFinite(snapshot.at)
-    ? new Intl.DateTimeFormat(lang === 'fa' ? 'fa-IR-u-nu-latn-ca-gregory' : lang, { timeZone: cfg.timezone, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(snapshot.at))
-    : '';
-  const dir = (v) => (!Number.isFinite(v) || v === 0 ? '' : ` <small aria-hidden="true">${v > 0 ? '▲' : '▼'}</small>`);
-  const num = (text, extra = '') => `<td><span class="n">${esc(text)}${extra}</span></td>`;
-  const rows = shown.map((c) => `<tr><th scope="row">${esc(symbolOf(c))}</th>${num(f.money(coins[c].price))}${num(f.pct(coins[c].change24h), dir(coins[c].change24h))}${num(f.pct(coins[c].change7d), dir(coins[c].change7d))}</tr>`).join('');
-  // Piyasa geneli: yalnızca kaynağı yanıt vermiş olan parçalar.
-  const o = snapshot.overview || {};
-  const chips = [];
-  if (Number.isFinite(o.capChange24h)) chips.push(`<span><i>${bot.capPart('').trim()}</i> <b class="n">${esc(f.pct(o.capChange24h))}${dir(o.capChange24h)}</b></span>`);
-  if (Number.isFinite(o.btcDominance)) chips.push(`<span><i>${bot.domPart('').trim()}</i> <b class="n">${esc(f.pct(o.btcDominance).replace(/^[+−]/, ''))}</b></span>`);
-  if (Number.isFinite(o.mood)) chips.push(`<span><i>${bot.moodPart('', '').replace(/\/100.*$/, '').trim()}</i> <b class="n">${o.mood}/100</b> <i>${bot.mood[moodKey(o.mood)]}</i></span>`);
-  const mood = chips.length ? `<p class="mood reveal">${chips.join('')}</p>` : '';
-  return `<div class="live reveal">
-<table>
-<thead><tr><th scope="col"><span class="dot" aria-hidden="true"></span>${t.live}</th><th scope="col">${esc(cfg.currency.toUpperCase())}</th><th scope="col">${t.d24}</th><th scope="col">${t.d7}</th></tr></thead>
-<tbody>${rows}</tbody>
-</table>
-</div>${mood}${when ? `<p class="livenote"><span dir="auto">${t.liveAt}:</span> <span dir="ltr">${esc(when)} (${esc(cfg.timezone)})</span></p>` : ''}`;
-}
-
-// Öbür sayfaların (test masası) alt bilgisi aynı metinleri kullanır.
 export const siteText = (lang) => TEXT[lang] || TEXT.tr;
 
-// lang: sayfanın dili; market: botun son ölçümü ({ coins, at }) ya da null.
-export function landingPage(cfg, { lang = cfg.lang, market = null } = {}) {
-  const L = LANGS.includes(lang) ? lang : 'tr';
-  const t = TEXT[L];
-  const desk = deskText(L);
-  const bot = strings(L);
-  const f = formatters({ ...cfg, lang: L });
-  const shared = cfg.publicMode && cfg.botUsername;
-  const href = shared ? `https://t.me/${cfg.botUsername}` : REPO;
-  const no = (i) => String(i + 1).padStart(2, '0');
-  const plain = (s) => s.replace(/^[^\p{L}<]+/u, '');
-  const saved = bot.buySaved({ date: BUY.date, amount: f.money(BUY.amount), qty: f.qty(BUY.amount / BUY.price), free: BUY.free });
-  const ticker = t.ticker.map((x) => `<span>${x}</span>`).join('');
-  return `<!doctype html>
-<html lang="${L}" dir="${L === 'fa' ? 'rtl' : 'ltr'}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#040405">
-<title>${t.title}</title>
-<meta name="description" content="${attr(t.tagline)}">
-${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="/${l}">`).join('')}
-<style>${CSS}</style>
-</head>
-<body>
-<main>
-<div class="bar">${MARK}<b>${t.title}</b><a class="nv" href="/${L}/test">${desk.navTest}</a>
-<nav class="langs" aria-label="Language">${LANGS.map((l) => `<a href="/${l}" lang="${l}" hreflang="${l}" title="${NAMES[l]}"${l === L ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav></div>
-
-<div class="hero">
-<div>
-<p class="kicker">${t.heroKicker}</p>
-<h1>${t.headline}</h1>
-<p class="italic">${t.subline}</p>
-<p class="lead">${t.lead}</p>
-<a class="cta" href="${attr(href)}" rel="noopener">${shared ? t.open : t.own} <span class="arr" aria-hidden="true">→</span></a>
-<p class="hint">${shared ? t.openHint : t.ownHint}</p>
-</div>
-<div class="panel chat" aria-label="${t.sample}">
-<div class="head"><span class="dot" aria-hidden="true"></span>${t.sample}</div>
-<div class="b">${plain(bot.alertDown(bot.window.day, f.abs(-8.2)))}</div>
-<div class="b">${plain(bot.planSoon)}</div>
-<div class="b u">${t.buyCmd}</div>
-<div class="b">${saved}</div>
-</div>
-</div>
-
-${liveStrip(t, f, cfg, market, L, bot)}
-
-<div class="tick" aria-hidden="true"><div>${ticker}${ticker}${ticker}${ticker}</div></div>
-
-<section>
-<p class="kicker">01 · ${t.doesTitle}</p>
-<h2>${t.doesHead}</h2>
-<div class="grid">${t.does.map(([k, v], i) => `<div class="panel reveal"><span class="no">${no(i)}</span><h3>${k}</h3><p>${v}</p></div>`).join('')}</div>
-</section>
-
-<section class="cols">
-<div class="reveal">
-<p class="kicker">02 · ${t.notTitle}</p>
-<h2>${t.notHead}</h2>
-<ul class="nots">${t.nots.map((x) => `<li>${x}</li>`).join('')}</ul>
-</div>
-<div class="reveal">
-<p class="kicker">03 · ${t.dataTitle}</p>
-<h2>${t.dataHead}</h2>
-<ul class="data">${t.data.map((x) => `<li>${x}</li>`).join('')}</ul>
-<p class="note">${t.forget}</p>
-</div>
-</section>
-
-<section class="reveal">
-<p class="kicker">04 · ${desk.kicker}</p>
-<h2>${desk.h1}</h2>
-<p class="lead">${desk.lead}</p>
-<a class="cta" href="/${L}/test">${desk.navTest} <span class="arr" aria-hidden="true">→</span></a>
-<p class="hint">${desk.promise}</p>
-</section>
-</main>
-
-<footer><div>
-${cfg.operator ? `<p>${t.operator}: ${esc(cfg.operator)}</p>` : ''}
-<p><a href="${REPO}" rel="noopener">${t.source}</a></p>
-<p>${t.foot}</p>
-</div></footer>
-</body>
-</html>`;
-}
-
-// Tarayıcının dil tercihinden sayfa dilini seçer; eşleşme yoksa kurulumun dili.
+// Accept-Language başlığından desteklenen ilk dil; yoksa yedek dil.
 export function preferredLang(header, fallback) {
   const wanted = String(header || '').split(',')
     .map((part) => { const [tag, q] = part.trim().split(';q='); return { base: tag.toLowerCase().split('-')[0], q: q === undefined ? 1 : Number(q) || 0 }; })

@@ -4,10 +4,9 @@
 // metin (dosya adı gibi) hiçbir zaman sayfaya yazılmaz.
 
 import { esc, LANGS } from '../i18n.js';
-import { REPO, attr, MARK, NAMES, CSS, NAME } from '../shell.js';
+import { attr } from '../shell.js';
 import { symbolOf } from '../config.js';
 import { deskText } from './lang/index.js';
-import { siteText } from '../site.js';
 import { makeFormat } from './format.js';
 import { plot, heat } from './chart.js';
 import { DEFAULTS, LIMITS, STRATEGIES, isTrading, specQuery } from './strategies.js';
@@ -34,48 +33,51 @@ function formatFor(lang, currency) {
   return formats.get(key);
 }
 
-const PAGE_CSS = `
-:root{--sea:#6ec5d4}
-.bar .home{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;border-radius:12px}
-.top{padding:44px 0 8px}
-.top h1{font-size:clamp(2rem,1.2rem + 3.4vw,3.5rem);margin:12px 0 14px}
-.top .lead{margin-bottom:18px}
-.top .note{margin:0;max-width:40rem}
-.desk{display:grid;grid-template-columns:minmax(0,21.5rem) minmax(0,1fr);gap:32px;align-items:start;padding:32px 0 64px}
-.form{padding:20px;display:grid;gap:18px}
-.form h2{font:600 1.125rem/1.2 var(--sans);letter-spacing:0;margin:0}
-fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:10px}
-legend,summary{font:12px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);padding:0}
-legend{margin-bottom:10px}
-summary{cursor:pointer;padding:4px 0;border-radius:6px}
-details>div{display:grid;gap:10px;padding-top:12px}
+export const DESK_CSS = `
+.desk{display:grid;grid-template-columns:minmax(0,22rem) minmax(0,1fr);gap:20px;align-items:start;margin-top:20px}
+.form{padding:18px;display:grid;gap:16px;background:var(--deck);border:1px solid var(--rule);border-radius:16px;position:sticky;top:80px}
+fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px}
+legend,summary{font:600 12px/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mist-dim);padding:0}
+legend{margin-bottom:8px;display:flex;align-items:center;gap:8px}
+legend b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bezel);border:1px solid var(--gold-lo);color:var(--gold-hi);font:700 11px/1 var(--mono)}
+summary{cursor:pointer;padding:6px 0;border-radius:6px;color:var(--gold)}
+details>div{display:grid;gap:10px;padding-top:10px}
 .form label{display:grid;gap:5px;font-size:.8125rem;color:var(--mist);min-width:0}
 .form input:not([type=radio],[type=checkbox],[type=file]),.form select{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--hull);color:var(--foam);font:15px/1.2 var(--mono);font-variant-numeric:tabular-nums}
 .form input[type=file]{width:100%;font:13px/1.4 var(--sans);color:var(--mist)}
-.form input:focus-visible,.form select:focus-visible,summary:focus-visible,.form button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px}
-.tabs label{display:block}
-.tabs input{position:absolute;opacity:0;width:1px;height:1px}
-.tabs span{display:block;padding:9px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--hull);color:var(--mist);font-size:.8125rem;line-height:1.2;cursor:pointer;transition:color .18s,border-color .18s,background-color .18s}
-.tabs input:checked+span{color:#1a1206;background:linear-gradient(180deg,var(--gold-hi),var(--gold));border-color:var(--gold-hi);font-weight:650}
-.tabs input:focus-visible+span{outline:2px solid var(--gold-hi);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label,.cards label{display:block;position:relative}
+.chips input,.cards input{position:absolute;opacity:0;width:1px;height:1px}
+.chips span{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--hull);color:var(--mist);font:600 .8125rem/1.2 var(--sans);cursor:pointer;transition:color .18s,border-color .18s,background-color .18s}
+.chips input:checked+span{color:#1a1206;background:linear-gradient(180deg,var(--gold-hi),var(--gold));border-color:var(--gold-hi)}
+.chips input:focus-visible+span,.cards input:focus-visible+span{outline:2px solid var(--gold-hi);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cards span{display:grid;gap:2px;height:100%;padding:10px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--hull);cursor:pointer;transition:border-color .18s,background-color .18s}
+.cards b{font:650 .875rem/1.25 var(--sans);color:var(--foam)}
+.cards small{font-size:.75rem;line-height:1.3;color:var(--mist-dim)}
+.cards input:checked+span{border-color:var(--gold);background:var(--bezel);box-shadow:inset 0 0 0 1px var(--gold)}
+.cards input:checked+span b{color:var(--gold-hi)}
 .form .ck{display:flex;align-items:center;gap:9px;font-size:.875rem;color:var(--foam);min-height:32px}
 .ck input{width:18px;height:18px;accent-color:var(--gold);flex:none}
 .fh{margin:0;font-size:.8125rem;line-height:1.5;color:var(--mist-dim)}
 .hintline{margin:-6px 0 16px}
 .box h3.more{margin-top:18px}
-.grp{display:grid;gap:10px}
-.go{width:100%;justify-content:center;border:0;cursor:pointer;font:650 1rem/1.2 var(--sans)}
-.alt{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--gold-lo);background:var(--bezel);color:var(--gold-hi);font:600 .9375rem/1.2 var(--sans);cursor:pointer}
+.grp,.amt{display:grid;gap:10px}
+.run{width:100%;justify-content:center}
+.alt{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--gold-lo);background:var(--bezel);color:var(--gold-hi);font:600 .9375rem/1.2 var(--sans);cursor:pointer}
+.adv{border-top:1px solid var(--rule);padding-top:8px}
+.adv>div{gap:16px}
 @supports selector(:has(a)){
 .grp{display:none}
 .form:has([name=s][value=ma]:checked) .g-ma,.form:has([name=s][value=rsi]:checked) .g-rsi,.form:has([name=s][value=bb]:checked) .g-bb,.form:has([name=s][value=macd]:checked) .g-macd,.form:has([name=s][value=hold]:checked) .g-hold,.form:has([name=s][value=dca]:checked) .g-dca{display:grid}
 .form:has([name=s][value=hold]:checked) .only-rule,.form:has([name=s][value=dca]:checked) .only-rule,.form:has([name=s][value=dca]:checked) .no-plan{display:none}
+.form:has([name=s][value=dca]:checked) .about-rule{display:none}
 }
 .res{min-width:0;scroll-margin-top:16px}
-.res h2{font-size:clamp(1.5rem,1.1rem + 1.6vw,2.25rem);margin:8px 0 10px}
+.res h2{font:500 clamp(1.5rem,1.1rem + 1.6vw,2.25rem)/1.1 var(--serif);letter-spacing:-.01em;margin:8px 0 10px}
+:lang(fa) .res h2{font-family:var(--sans);font-weight:750}
 .res h3{font:600 1.0625rem/1.3 var(--sans);margin:0 0 4px}
 .sub{margin:0 0 4px;color:var(--mist);font-size:.9375rem}
 .sub.dim{color:var(--mist-dim);font-size:.8125rem}
@@ -84,7 +86,6 @@ details>div{display:grid;gap:10px;padding-top:12px}
 .tile span{display:block;font:11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mist-dim)}
 .tile b{display:block;margin-top:6px;font:600 clamp(1.05rem,.85rem + .9vw,1.5rem)/1.1 var(--mono);font-variant-numeric:tabular-nums;color:var(--foam);direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
 [dir=rtl] .tile b{text-align:right}
-.up{color:var(--gold-hi)!important}.dn{color:var(--ember)!important}
 .box{margin:0 0 16px;padding:20px;border:1px solid var(--rule);border-radius:16px;background:var(--deck);min-width:0}
 .plain p{margin:10px 0 0;color:var(--foam);text-wrap:pretty}
 .plain p.cav{color:var(--mist-dim);font-size:.875rem}
@@ -144,16 +145,27 @@ table.t{width:100%;border-collapse:collapse;font-size:.875rem}
 .box dl{margin:0;display:grid;gap:10px}
 .box dt{font-weight:600;color:var(--foam);font-size:.9375rem}
 .box dd{margin:2px 0 0;color:var(--mist);font-size:.875rem}
-.box ul{margin-top:12px}
-.box li{font-size:.875rem;padding-block:10px;padding-inline-start:26px}
-.box li::before{content:"—";color:var(--gold);top:10px}
+.box ul{margin:12px 0 0;padding:0;list-style:none}
+.box li{position:relative;font-size:.875rem;padding-block:10px;padding-inline-start:26px;border-top:1px solid var(--rule-soft);color:var(--mist)}
+.box li::before{content:"—";position:absolute;inset-inline-start:2px;top:10px;color:var(--gold)}
 .txt{margin:10px 0 0;color:var(--mist);font-size:.9375rem;text-wrap:pretty}
 .txt.warn{color:var(--foam);padding:12px 14px;border:1px dashed var(--gold-lo);border-radius:12px;background:var(--bezel)}
 .url{margin:8px 0 0;font:12px/1.5 var(--mono);overflow-wrap:anywhere;direction:ltr;text-align:left}
-.err{border-color:var(--ember)}
+.err{margin:0;padding:14px 18px;border:1px dashed var(--dn);border-radius:12px;background:var(--deck);color:var(--foam)}
+.verdict{display:grid;gap:14px;margin:18px 0 16px;padding:20px;border:1px solid var(--rule);border-radius:16px;background:linear-gradient(180deg,var(--deck2),var(--deck))}
+.vrow{display:grid;gap:6px}
+.vrow>span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:.875rem;color:var(--mist)}
+.vrow b{font:650 1.25rem/1.2 var(--mono);font-variant-numeric:tabular-nums;color:var(--foam);direction:ltr;unicode-bidi:isolate}
+.vrow b em{font-style:normal;font-size:.875rem;margin-inline-start:8px}
+.vbar{height:12px;border-radius:99px;background:var(--hull);border:1px solid var(--rule-soft);overflow:hidden}
+.vbar i{display:block;height:100%;width:var(--w);border-radius:inherit;background:linear-gradient(90deg,var(--gold-lo),var(--gold-hi))}
+.vbar.b i{background:linear-gradient(90deg,#2b5f68,var(--sea))}
+.all{margin-top:8px;border:1px solid var(--rule);border-radius:16px;background:var(--hull);padding:4px 18px}
+.all>summary{padding:14px 0;font-size:.875rem;letter-spacing:.02em;text-transform:none;color:var(--gold-hi)}
+.all[open]{padding-bottom:12px}
 :lang(fa) legend,:lang(fa) summary,:lang(fa) .tile span,:lang(fa) .t thead th{font-family:var(--sans);font-size:13px}
-@media (max-width:60rem){.desk{grid-template-columns:1fr;gap:24px;padding-top:24px}}
-@media (max-width:44rem){.top{padding-top:28px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.box{padding:16px 14px}.form{padding:16px}.bar .home b{display:none}}
+@media (max-width:60rem){.desk{grid-template-columns:1fr}.form{position:static}}
+@media (max-width:44rem){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.box{padding:16px 14px}.form{padding:16px}.verdict{padding:16px}}
 `;
 
 // ---------------------------------------------------------------------------------------------
@@ -169,47 +181,58 @@ function check(name, label, on) {
   return `<label class="ck"><input type="checkbox" name="${name}" value="1"${on ? ' checked' : ''}>${label}</label>`;
 }
 
+// Sade form: önce coin, plan/kural ve tutar; ayrıntılar «Gelişmiş ayarlar»ın içinde.
+const ORDER = ['dca', 'hold', 'ma', 'rsi', 'bb', 'macd'];
+
 function form(t, cfg, { lang, spec, coins, range }) {
+  const p = t.simple;
   const coinField = coins.length
-    ? `<label>${t.coin}<select name="c">${coins.map((c) => `<option value="${attr(c)}"${c === spec.c ? ' selected' : ''}>${esc(symbolOf(c))} / ${esc(cfg.currency.toUpperCase())}</option>`).join('')}</select></label>
-<div class="tabs" role="group" aria-label="${attr(t.tf)}">${[['d', t.tfD], ['w', t.tfW]].map(([v, label]) => `<label><input type="radio" name="tf" value="${v}"${spec.tf === v ? ' checked' : ''}><span>${label}</span></label>`).join('')}</div>`
+    ? `<fieldset><legend><b>1</b>${p.coin}</legend><div class="chips">${coins.map((c) => `<label><input type="radio" name="c" value="${attr(c)}"${c === spec.c ? ' checked' : ''}><span>${esc(symbolOf(c))}</span></label>`).join('')}</div></fieldset>`
     : '';
   const bounds = range ? ` min="${range.first}" max="${range.last}"` : '';
   const stopsOpen = spec.sl || spec.tp || spec.opt;
-  const moneyOpen = spec.cash !== DEFAULTS.cash || spec.fee !== DEFAULTS.fee || spec.slip !== DEFAULTS.slip;
+  const advOpen = Boolean(stopsOpen || spec.from || spec.to || spec.fee !== DEFAULTS.fee || spec.slip !== DEFAULTS.slip);
   const group = (s, body) => `<div class="grp g-${s}"><p class="fh">${t.about[s]}</p>${body}</div>`;
-  return `<form class="panel form" method="get" action="/${lang}/test#r" novalidate>
-<h2>${t.formTitle}</h2>
-<fieldset><legend>${t.secData}</legend>
+  const n = coins.length ? 1 : 0;
+  return `<form class="form" method="get" action="/${lang}#r" novalidate>
 ${coinField}
+<fieldset><legend><b>${n + 1}</b>${p.rule}</legend>
+<div class="cards">${ORDER.map((s) => `<label><input type="radio" name="s" value="${s}"${spec.s === s ? ' checked' : ''}><span><b>${t.strategy[s]}</b><small>${p.short[s]}</small></span></label>`).join('')}</div>
+</fieldset>
+<fieldset><legend><b>${n + 2}</b>${p.amount}</legend>
+<div class="grp g-dca"><div class="two">${numberField(t, spec, 'da', 'any')}<label>${t.field.de}<select name="de">${['m', 'w'].map((v) => `<option value="${v}"${spec.de === v ? ' selected' : ''}>${t.every[v]}</option>`).join('')}</select></label></div></div>
+<div class="no-plan">${numberField(t, spec, 'cash', 'any')}</div>
+</fieldset>
+${coins.length ? `<fieldset><legend><b>${n + 3}</b>${p.period}</legend><div class="chips">${[['d', t.tfD], ['w', t.tfW]].map(([v, label]) => `<label><input type="radio" name="tf" value="${v}"${spec.tf === v ? ' checked' : ''}><span>${label}</span></label>`).join('')}</div></fieldset>` : ''}
+<button class="btn big run" type="submit">${t.run} <span aria-hidden="true">→</span></button>
+<details class="adv"${advOpen ? ' open' : ''}><summary>${p.advanced}</summary><div>
+<p class="fh">${p.advancedHint}</p>
+<fieldset><legend>${t.secData}</legend>
 <div class="two"><label>${t.from}<input type="date" name="from" value="${spec.from}"${bounds}></label><label>${t.to}<input type="date" name="to" value="${spec.to}"${bounds}></label></div>
 <p class="fh">${t.rangeHint}</p>
 </fieldset>
-<fieldset><legend>${t.secRule}</legend>
-<div class="tabs">${STRATEGIES.map((s) => `<label><input type="radio" name="s" value="${s}"${spec.s === s ? ' checked' : ''}><span>${t.strategy[s]}</span></label>`).join('')}</div>
+<fieldset class="about-rule"><legend>${t.secRule}</legend>
 ${group('ma', `<div class="two">${numberField(t, spec, 'f', 1)}${numberField(t, spec, 'l', 1)}</div>${check('e', t.field.e, spec.e)}`)}
 ${group('rsi', `<div class="three">${numberField(t, spec, 'rn', 1)}${numberField(t, spec, 'rl', 1)}${numberField(t, spec, 'rh', 1)}</div>`)}
 ${group('bb', `<div class="two">${numberField(t, spec, 'bn', 1)}${numberField(t, spec, 'bk', 0.1)}</div>`)}
 ${group('macd', `<div class="three">${numberField(t, spec, 'mf', 1)}${numberField(t, spec, 'ms', 1)}${numberField(t, spec, 'mg', 1)}</div>`)}
 ${group('hold', '')}
-${group('dca', `<div class="two">${numberField(t, spec, 'da', 'any')}<label>${t.field.de}<select name="de">${['m', 'w'].map((v) => `<option value="${v}"${spec.de === v ? ' selected' : ''}>${t.every[v]}</option>`).join('')}</select></label></div>`)}
 <div class="only-rule">${check('opt', t.opt, spec.opt)}</div>
 </fieldset>
-<details${moneyOpen ? ' open' : ''}><summary>${t.secMoney}</summary><div>
-<div class="no-plan">${numberField(t, spec, 'cash', 'any')}</div>
+<fieldset><legend>${t.secMoney}</legend>
 <div class="two">${numberField(t, spec, 'fee', 0.01)}${numberField(t, spec, 'slip', 0.01)}</div>
 <p class="fh">${t.moneyHint}</p>
-</div></details>
-<details class="only-rule"${stopsOpen ? ' open' : ''}><summary>${t.secStops}</summary><div>
+</fieldset>
+<fieldset class="only-rule"><legend>${t.secStops}</legend>
 <div class="two">${numberField(t, spec, 'sl', 0.1)}${numberField(t, spec, 'tp', 0.1)}</div>
 ${check('tr', t.tr, spec.tr)}
 <p class="fh">${t.stopsHint}</p>
-</div></details>
-<button class="cta go" type="submit">${t.run}</button>
-<details><summary>${t.csvTitle}</summary><div>
+</fieldset>
+<fieldset><legend>${t.csvTitle}</legend>
 <p class="fh">${t.csvHint}</p>
 <label>${t.csvFile}<input type="file" name="file" accept=".csv,.txt,text/csv,text/plain"></label>
-<button class="alt" type="submit" formmethod="post" formenctype="multipart/form-data" formaction="/${lang}/test#r">${t.csvRun}</button>
+<button class="alt" type="submit" formmethod="post" formenctype="multipart/form-data" formaction="/${lang}#r">${t.csvRun}</button>
+</fieldset>
 </div></details>
 </form>`;
 }
@@ -489,7 +512,7 @@ function sweepBox(cx, result, lang) {
   for (const row of s.grid) for (const c of row) if (c && Math.abs(c.ret) > scale) scale = Math.abs(c.ret);
   const cells = s.grid.map((row) => row.map((c) => (c ? {
     text: f.pctShort(c.ret),
-    href: attr(`/${lang}/test?${specQuery(spec, { [s.x]: c.x, [s.y]: c.y })}#r`),
+    href: attr(`/${lang}?${specQuery(spec, { [s.x]: c.x, [s.y]: c.y })}#r`),
     v: scale ? c.ret / scale : 0,
     own: c.own,
   } : null)));
@@ -528,6 +551,31 @@ function dataBox(cx, cfg, result, hist, share) {
   return box(t.dataTitle, `${lines.map((l) => `<p class="txt">${l}</p>`).join('')}<ul>${assume.map((x) => `<li>${x}</li>`).join('')}</ul><p class="txt">${t.method}</p>${shareHtml}`);
 }
 
+// Sonucun özeti: iki satır, iki çubuk. Kural için «kural» ve «al-tut» hesabının sonu; düzenli alım için
+// yatırılan para ve bugünkü değeri. Çubuklar yalnızca büyüklüğü gösterir, hiçbir şeyi önermez.
+function verdict(cx, result) {
+  const { t, f } = cx;
+  const p = t.simple;
+  const rows = [];
+  if (result.dca) {
+    const d = result.dca;
+    rows.push([t.tile.paid, f.money(d.plan.paid), d.plan.paid, '', 'b']);
+    rows.push([t.tile.value, f.money(d.final), d.final, f.pct(d.gainPct), '', d.gainPct]);
+  } else {
+    const sum = result.strat.sum;
+    const start = f.money(result.spec.cash);
+    if (isTrading(result.spec.s)) rows.push([`${t.legend.strategy} · ${p.fromTo}`, `${start} → ${f.money(sum.final)}`, sum.final, f.pct(sum.totalReturn), '', sum.totalReturn]);
+    const hold = result.hold.sum;
+    rows.push([`${t.legend.hold} · ${p.fromTo}`, `${start} → ${f.money(hold.final)}`, hold.final, f.pct(hold.totalReturn), 'b', hold.totalReturn]);
+  }
+  const max = Math.max(...rows.map((r) => r[2]), 1e-9);
+  const html = rows.map(([label, text, v, pct, cls, sign]) => {
+    const tone = sign > 0 ? ' class="up"' : sign < 0 ? ' class="dn"' : '';
+    return `<div class="vrow"><span>${label}<b>${text}${pct ? `<em${tone}>${pct}</em>` : ''}</b></span><div class="vbar${cls ? ` ${cls}` : ''}" aria-hidden="true"><i style="--w:${Math.max(1.5, (v / max) * 100).toFixed(1)}%"></i></div></div>`;
+  }).join('');
+  return `<div class="verdict" aria-label="${attr(p.verdict)}">${html}</div>`;
+}
+
 function resultHtml(t, cfg, lang, result, hist, share) {
   const cx = makeContext(t, cfg, lang, result, hist);
   const { f, csv } = cx;
@@ -537,6 +585,7 @@ function resultHtml(t, cfg, lang, result, hist, share) {
   const head = `<p class="kicker">${t.resultKicker}</p><h2>${what} · ${rule}</h2>
 <p class="sub">${t.windowLine({ from: f.day(cx.w.t[0]), to: f.day(cx.w.t[cx.bars - 1]), bars: f.int(cx.bars), unit: cx.unit })}</p>
 ${result.window.warm > 0 && isTrading(spec.s) ? `<p class="sub dim">${t.warmLine({ bars: f.int(result.window.warm) })}</p>` : ''}`;
+  const more = (body) => `<details class="all"><summary>${t.simple.allDetails}</summary>${body}</details>`;
 
   if (result.dca) {
     const d = result.dca;
@@ -544,10 +593,11 @@ ${result.window.warm > 0 && isTrading(spec.s) ? `<p class="sub dim">${t.warmLine
       tile(t.tile.paid, f.money(d.plan.paid)), tile(t.tile.value, f.money(d.final)), tile(t.tile.gain, `${f.money(d.gain)} · ${f.pct(d.gainPct)}`, d.gain),
       tile(t.tile.avg, f.money(d.plan.averagePrice)), tile(t.tile.last, f.money(d.lastPrice)), tile(t.tile.buys, f.int(d.buys)),
     ].join('');
-    return `${head}<div class="tiles">${tiles}</div>
+    return `${head}${verdict(cx, result)}
 ${box(t.plainTitle, `${plainPlan(cx, result).map((p) => `<p>${p}</p>`).join('')}<p class="cav">${t.sayCaveat}</p>`, 'plain')}
-${planChart(cx, result)}${priceChart(cx, result, t.chartPlanPrice)}<p class="fh hintline">${t.chartHint}</p>${logNote(cx, result)}
-${buysTable(cx, result)}${periodsBox(cx, result)}${dataBox(cx, cfg, result, hist, share)}`;
+${planChart(cx, result)}<p class="fh hintline">${t.chartHint}</p>
+${more(`<div class="tiles">${tiles}</div>${priceChart(cx, result, t.chartPlanPrice)}${logNote(cx, result)}
+${buysTable(cx, result)}${periodsBox(cx, result)}${dataBox(cx, cfg, result, hist, share)}`)}`;
   }
 
   const sum = result.strat.sum;
@@ -559,10 +609,11 @@ ${buysTable(cx, result)}${periodsBox(cx, result)}${dataBox(cx, cfg, result, hist
   ] : [
     tile(t.tile.final, f.money(sum.final)), tile(t.tile.ret, f.pct(sum.totalReturn), sum.totalReturn), tile(t.tile.mdd, f.pct(-sum.maxDrawdown, false), -sum.maxDrawdown),
   ]).join('');
-  return `${head}<div class="tiles">${tiles}</div>
+  return `${head}${verdict(cx, result)}
 ${box(t.plainTitle, `${plainRule(cx, result).map((p) => `<p>${p}</p>`).join('')}<p class="cav">${t.sayCaveat}</p>`, 'plain')}
-${equityCharts(cx, result)}${priceChart(cx, result, t.chartPrice)}${panelChart(cx, result)}<p class="fh hintline">${t.chartHint}</p>${logNote(cx, result)}
-${metricsTable(cx, result)}${yearsTable(cx, result)}${trading ? tradesTable(cx, result) : ''}${sweepBox(cx, result, lang)}${periodsBox(cx, result)}${dataBox(cx, cfg, result, hist, share)}`;
+${equityCharts(cx, result)}<p class="fh hintline">${t.chartHint}</p>
+${more(`<div class="tiles">${tiles}</div>${priceChart(cx, result, t.chartPrice)}${panelChart(cx, result)}${logNote(cx, result)}
+${metricsTable(cx, result)}${yearsTable(cx, result)}${trading ? tradesTable(cx, result) : ''}${sweepBox(cx, result, lang)}${periodsBox(cx, result)}${dataBox(cx, cfg, result, hist, share)}`)}`;
 }
 
 // Eksen logaritmikse bunu söyler (grafik, en yüksek değer en düşüğün 20 katını geçince logaritmiğe döner).
@@ -588,55 +639,26 @@ function errorHtml(t, error) {
   else if (error.kind === 'csvColumns') text = t.errCsvColumns;
   else if (error.kind === 'csvRows') text = t.errCsvRows({ rows: error.rows });
   else if (error.kind === 'csvLarge') text = t.errCsvLarge;
-  return `<p class="note err" role="alert">${text}</p>`;
+  return `<p class="err" role="alert">${text}</p>`;
 }
 
-// spec: sınırlanmış ayarlar. hist/result: veri ve test sonucu (yoksa null). error: { kind, … }.
-// query: adresin kurallı sorgusu (boşsa varsayılan test). origin: sitenin kökü (paylaşım adresi için).
-export function testPage(cfg, { lang, spec, coins = [], hist = null, result = null, error = null, query = '', origin = '' }) {
+// Panelin «Strateji testi» bölümü. spec: sınırlanmış ayarlar. hist/result: veri ve test sonucu (yoksa null).
+// error: { kind, … }. origin: sitenin kökü (paylaşım adresi için).
+export function deskSection(cfg, { lang, spec, coins = [], hist = null, result = null, error = null, origin = '' }) {
   const L = LANGS.includes(lang) ? lang : 'tr';
   const t = deskText(L);
-  const site = siteText(L);
   const csv = hist?.source === 'csv';
-  const suffix = query && !csv ? `?${query}` : '';
-  const share = !csv && origin ? `${origin}/${L}/test?${specQuery(spec)}` : '';
+  const share = !csv && origin && spec ? `${origin}/${L}?${specQuery(spec)}#test` : '';
   const range = hist && !csv ? { first: new Date(hist.t[0] * 1000).toISOString().slice(0, 10), last: new Date(hist.t[hist.t.length - 1] * 1000).toISOString().slice(0, 10) } : null;
   const body = result ? resultHtml(t, cfg, L, result, hist, share) : error ? errorHtml(t, error) : '';
-  return `<!doctype html>
-<html lang="${L}" dir="${L === 'fa' ? 'rtl' : 'ltr'}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#040405">
-<title>${t.metaTitle}</title>
-<meta name="description" content="${attr(t.metaDesc)}">
-${suffix || csv ? '<meta name="robots" content="noindex">' : ''}
-${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="/${l}/test${attr(suffix)}">`).join('')}
-<style>${CSS}${PAGE_CSS}</style>
-</head>
-<body>
-<main>
-<div class="bar"><a class="home" href="/${L}" aria-label="${attr(t.navHome)}">${MARK}<b>${NAME}</b></a><a class="nv" href="/${L}">${t.navHome}</a>
-<nav class="langs" aria-label="Language">${LANGS.map((l) => `<a href="/${l}/test${attr(suffix)}" lang="${l}" hreflang="${l}" title="${NAMES[l]}"${l === L ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav></div>
-
-<div class="top">
+  return `<section class="blk" id="test">
 <p class="kicker">${t.kicker}</p>
-<h1>${t.h1}</h1>
+<h2 class="big">${t.h1}</h2>
 <p class="lead">${t.lead}</p>
 <p class="note">${t.promise}</p>
-</div>
-
 <div class="desk">
-${form(t, cfg, { lang: L, spec, coins, range })}
+${spec ? form(t, cfg, { lang: L, spec, coins, range }) : ''}
 <div class="res" id="r">${body}</div>
 </div>
-</main>
-
-<footer><div>
-${cfg.operator ? `<p>${site.operator}: ${esc(cfg.operator)}</p>` : ''}
-<p><a href="${REPO}" rel="noopener">${site.source}</a></p>
-<p>${t.footNote}</p>
-</div></footer>
-</body>
-</html>`;
+</section>`;
 }

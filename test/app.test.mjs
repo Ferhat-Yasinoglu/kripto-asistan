@@ -350,9 +350,19 @@ test('tek kullanıcılı kip: /unut tanınmaz, başkasına yanıt verilmez', asy
   assert.equal(await handleMessage(env, msg('/start', 99), { fetch: net.fetcher, now: NOW }), null);
 });
 
-test('site: tanıtım sayfası betiksizdir, düğme kipe göre değişir', async () => {
+// Panel, test bölümü için Kraken'den geçmiş fiyat ister; sınamalarda ağa çıkılmaz (Kraken «yanıt vermez»).
+async function offline(fn) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => new Response('', { status: 502 });
+  try { return await fn(); } finally { globalThis.fetch = real; }
+}
+
+test('site: panel betiksizdir, düğme kipe göre değişir', () => offline(async () => {
   const ctx = { waitUntil: () => {} };
-  const shared = await worker.fetch(new Request('https://w.example/'), PUB({ OPERATOR_CONTACT: '<b>Ada</b>' }), ctx);
+  const root = await worker.fetch(new Request('https://w.example/'), PUB(), ctx);
+  assert.equal(root.status, 302);
+  assert.equal(root.headers.get('location'), '/tr');
+  const shared = await worker.fetch(new Request('https://w.example/tr'), PUB({ OPERATOR_CONTACT: '<b>Ada</b>' }), ctx);
   assert.equal(shared.status, 200);
   assert.match(shared.headers.get('content-type'), /text\/html/);
   assert.match(shared.headers.get('content-security-policy'), /default-src 'none'/);
@@ -361,13 +371,15 @@ test('site: tanıtım sayfası betiksizdir, düğme kipe göre değişir', async
   assert.ok(!/<script/i.test(html));
   assert.ok(html.includes('&lt;b&gt;Ada&lt;/b&gt;') && !html.includes('<b>Ada</b>'));
   assert.ok(!html.includes('test-token'));
+  assert.match(html, /id="test"/, 'strateji testi panelin içinde');
+  assert.match(html, /role="alert"/, 'geçmiş fiyat gelmezse test bölümü bunu söyler, sayfa yine açılır');
 
-  const single = await (await worker.fetch(new Request('https://w.example/'), ENV(), ctx)).text();
+  const single = await (await worker.fetch(new Request('https://w.example/tr'), ENV(), ctx)).text();
   assert.match(single, /github\.com\/Ferhat-Yasinoglu\/kripto-asistan/);
   assert.ok(!single.includes('t.me/'));
-  const bad = await (await worker.fetch(new Request('https://w.example/'), PUB({ BOT_USERNAME: 'x"onload=1' }), ctx)).text();
+  const bad = await (await worker.fetch(new Request('https://w.example/tr'), PUB({ BOT_USERNAME: 'x"onload=1' }), ctx)).text();
   assert.ok(!bad.includes('onload=1'), 'geçersiz bot adı sayfaya yazılmaz');
-});
+}));
 
 test('dil: ortak kipte Telegram dili algılanır, /dil değiştirir, uyarılar kişinin dilinde gider', async () => {
   const env = PUB();
@@ -407,36 +419,47 @@ test('dil: tek kullanıcılı kipte kurulumun dili geçerlidir, /dil ile değiş
   assert.match(await handleMessage(env, from('/status', 'tr'), deps), /<b>BTC<\/b> €80,000 · 24h \+1\.0%/);
 });
 
-test('site: dört dil, sağdan sola Farsça, canlı şerit yalnızca ölçüm varsa', async () => {
+test('site: dört dil, sağdan sola Farsça, piyasa tablosu yalnızca ölçüm varsa', () => offline(async () => {
   const ctx = { waitUntil: () => {} };
   const get = async (path, env, headers = {}) => worker.fetch(new Request(`https://w.example${path}`, { headers }), env, ctx);
   const empty = await (await get('/tr', PUB())).text();
   assert.match(empty, /<html lang="tr" dir="ltr">/);
-  assert.ok(!empty.includes('class="live'), 'ölçüm yokken canlı şerit yok');
+  assert.ok(!empty.includes('class="mkt"'), 'ölçüm yokken tablo yok');
+  assert.match(empty, /İlk fiyat ölçümü bekleniyor/);
   for (const l of ['tr', 'de', 'en', 'fa']) assert.ok(empty.includes(`href="/${l}"`), l);
 
-  const env = PUB({ STATE: fakeKV({ market: { coins: { bitcoin: { price: 78412, change24h: -2.4, change7d: 3.1 }, ethereum: { price: 2710.5, change24h: 1.2, change7d: -4 }, dogecoin: { price: 1 } }, at: NOW } }) });
+  const news = [
+    { id: 'a', title: 'Exchange <hacked>', link: 'https://n.example/a', source: 'Ornek', at: Date.now() - 3600000, level: 2 },
+    { id: 'b', title: 'Kötü bağlantı', link: 'javascript:alert(1)', source: 'X', at: Date.now(), level: 0 },
+  ];
+  const env = PUB({ STATE: fakeKV({ pool: news, market: { coins: { bitcoin: { price: 78412, change24h: -2.4, change7d: 3.1, name: 'Bitcoin', rank: 1, spark: [1, 2, 3, 2, 4, 5, 4, 6] }, ethereum: { price: 2710.5, change24h: 1.2, change7d: -4 }, dogecoin: { price: 1 } }, at: NOW } }) });
   const fa = await get('/fa', env);
   assert.equal(fa.headers.get('content-language'), 'fa');
   const faHtml = await fa.text();
   assert.match(faHtml, /<html lang="fa" dir="rtl">/);
-  assert.match(faHtml, /نگهبانی هوشیار/);
-  assert.ok(faHtml.includes('class="live'));
+  assert.match(faHtml, /بازار در یک نگاه/);
+  assert.ok(faHtml.includes('class="mkt"'));
   assert.ok(!/<script/i.test(faHtml));
 
   const de = await get('/', env, { 'accept-language': 'fr-FR,de;q=0.8,en;q=0.5' });
+  assert.equal(de.status, 302);
   assert.equal(de.headers.get('vary'), 'Accept-Language');
-  const deHtml = await de.text();
-  assert.match(deHtml, /Ein wacher Wächter/);
+  assert.equal(de.headers.get('location'), '/de');
+  const deHtml = await (await get('/de', env)).text();
+  assert.match(deHtml, /Der Markt auf einen Blick/);
   assert.match(deHtml, /78\.412\s€/);
   assert.match(deHtml, /−2,4 %/);
-  assert.match(deHtml, /<th scope="row">ETH<\/th>/);
-  assert.ok(!deHtml.includes('SOL</th>') && !deHtml.includes('DOGE'), 'yalnızca izlenen ve ölçülen coinler');
+  assert.match(deHtml, /class="spark sp-up"/);
+  assert.match(deHtml, />ETH</);
+  assert.ok(!deHtml.includes('>SOL<small') && !deHtml.includes('DOGE'), 'yalnızca izlenen ve ölçülen coinler');
+  assert.match(deHtml, /Exchange &lt;hacked&gt;/);
+  assert.match(deHtml, /class="tag u">Eilmeldung/);
+  assert.ok(!deHtml.includes('javascript:'), 'yalnızca http(s) haber bağlantıları');
   const legacy = await (await get('/tr', PUB({ STATE: fakeKV({ market: { price: 70000, change24h: 1, change7d: 2, at: NOW } }) }))).text();
-  assert.match(legacy, /<th scope="row">BTC<\/th>/, 'eski tek coinlik ölçüm de okunur');
-  assert.match(await (await get('/', env, { 'accept-language': 'ja' })).text(), /Uyanık bir nöbetçi/, 'eşleşme yoksa kurulumun dili');
+  assert.match(legacy, /<small>BTC<\/small>/, 'eski tek coinlik ölçüm de okunur');
+  assert.equal((await get('/', env, { 'accept-language': 'ja' })).headers.get('location'), '/tr', 'eşleşme yoksa kurulumun dili');
   assert.equal((await get('/xx', env)).status, 404);
-});
+}));
 
 test('coinler: birden çok coin izlenir; alım, özet ve uyarı coin başına tutulur', async () => {
   const two = [...MARKET({ price_change_percentage_24h_in_currency: -9.4 }), { id: 'ethereum', current_price: 2500, price_change_percentage_24h_in_currency: 8.1, price_change_percentage_7d_in_currency: 3 }];
@@ -581,8 +604,8 @@ test('worker: zamanlayıcı türü, kaynak durumu ve sitede piyasa satırı', as
   assert.equal(plain.feeds, undefined);
   const withFeeds = await (await worker.fetch(new Request('https://w.example/health?feeds=1'), env, ctx)).json();
   assert.deepEqual(withFeeds.feeds, [{ feed: 'https://news.example/feed', ok: true, count: 12, at: NOW }]);
-  const html = await (await worker.fetch(new Request('https://w.example/en'), env, ctx)).text();
-  assert.match(html, /class="mood reveal"/);
-  assert.match(html, /62\/100<\/b> <i>greed<\/i>/);
-  assert.match(html, /An alert watchdog\./);
+  const html = await offline(async () => (await worker.fetch(new Request('https://w.example/en'), env, ctx)).text());
+  assert.match(html, /class="gauge"/);
+  assert.match(html, /62<small>Greed<\/small>/i);
+  assert.match(html, /54\.1%/);
 });

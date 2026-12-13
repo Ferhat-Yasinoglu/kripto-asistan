@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { parseKraken, loadHistory, parseCsv, historyCoins, MAX_CSV_BYTES, MAX_BARS } from '../src/backtest/data.js';
 import { parseSpec, specQuery, DEFAULTS, LIMITS, STRATEGIES } from '../src/backtest/strategies.js';
 import { runTest, planMask, holdingPeriods } from '../src/backtest/run.js';
-import { testDesk } from '../src/backtest/route.js';
+import { dashboard } from '../src/backtest/route.js';
 import { makeFormat } from '../src/backtest/format.js';
 import { readConfig } from '../src/config.js';
 import { LANGS } from '../src/i18n.js';
@@ -16,7 +16,6 @@ import worker from '../src/index.js';
 import { handleMessage } from '../src/app.js';
 import { parseCommand } from '../src/telegram.js';
 import { profileFor } from '../src/profile.js';
-import { landingPage } from '../src/site.js';
 import { fakeNet, ENV as BOT_ENV } from './helpers.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/vectorbt-referans.json', import.meta.url), 'utf8'));
@@ -55,7 +54,7 @@ function fakeCache() {
   };
 }
 
-const get = (path, deps = {}) => testDesk(new Request(`${ORIGIN}${path}`), ENV, path.slice(1, 3), { fetch: fakeKraken(), cache: null, ...deps });
+const get = (path, deps = {}) => dashboard(new Request(`${ORIGIN}${path}`), ENV, path.slice(1, 3), { fetch: fakeKraken(), cache: null, ...deps });
 
 function upload(path, fields, file, { length } = {}) {
   const boundary = '----sinama';
@@ -65,7 +64,7 @@ function upload(path, fields, file, { length } = {}) {
   body += `--${boundary}--\r\n`;
   const headers = { 'content-type': `multipart/form-data; boundary=${boundary}` };
   if (length !== null) headers['content-length'] = String(length ?? Buffer.byteLength(body));
-  return testDesk(new Request(`${ORIGIN}${path}`, { method: 'POST', headers, body }), ENV, path.slice(1, 3), { fetch: fakeKraken(), cache: null });
+  return dashboard(new Request(`${ORIGIN}${path}`, { method: 'POST', headers, body }), ENV, path.slice(1, 3), { fetch: fakeKraken(), cache: null });
 }
 
 function csvFrom(tf = 'daily', count = 300) {
@@ -300,7 +299,7 @@ test('parametre taraması: her hücre aynı dönemde; seçili ayar ızgarada iş
 
 test('sayfa: dört dilde üretilir, betik ve dış kaynak içermez', async () => {
   for (const lang of LANGS) {
-    const res = await get(`/${lang}/test`);
+    const res = await get(`/${lang}`);
     assert.equal(res.status, 200);
     const csp = res.headers.get('content-security-policy');
     assert.match(csp, /default-src 'none'/);
@@ -320,40 +319,44 @@ test('sayfa: dört dilde üretilir, betik ve dış kaynak içermez', async () =>
 
 test('sayfa: her kural ve düzenli alım hatasız üretilir', async () => {
   const paths = [
-    '/tr/test?c=bitcoin&tf=d&s=rsi&rn=14&rl=30&rh=70&sl=10&tr=1',
-    '/de/test?c=bitcoin&tf=d&s=bb&bn=20&bk=2&tp=15',
-    '/en/test?c=bitcoin&tf=w&s=macd&mf=12&ms=26&mg=9&opt=1',
-    '/fa/test?c=bitcoin&tf=w&s=ma&f=20&l=50&opt=1',
-    '/tr/test?c=bitcoin&tf=w&s=dca&da=100&de=w',
-    '/en/test?c=bitcoin&tf=d&s=dca&da=25&de=m&fee=1',
-    '/de/test?c=bitcoin&tf=w&s=hold',
-    '/tr/test?c=bitcoin&tf=d&s=ma&f=5&l=20&e=1&from=2025-06-01&to=2026-06-01',
+    '/tr?c=bitcoin&tf=d&s=rsi&rn=14&rl=30&rh=70&sl=10&tr=1',
+    '/de?c=bitcoin&tf=d&s=bb&bn=20&bk=2&tp=15',
+    '/en?c=bitcoin&tf=w&s=macd&mf=12&ms=26&mg=9&opt=1',
+    '/fa?c=bitcoin&tf=w&s=ma&f=20&l=50&opt=1',
+    '/tr?c=bitcoin&tf=w&s=dca&da=100&de=w',
+    '/en?c=bitcoin&tf=d&s=dca&da=25&de=m&fee=1',
+    '/de?c=bitcoin&tf=w&s=hold',
+    '/tr?c=bitcoin&tf=d&s=ma&f=5&l=20&e=1&from=2025-06-01&to=2026-06-01',
   ];
   for (const path of paths) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
     const html = await res.text();
     assert.doesNotMatch(html, /undefined|NaN|\[object|null</, path);
+    assert.match(html, /class="verdict"/, path);
     assert.match(html, /class="tiles"/, path);
     if (path.includes('opt=1')) assert.match(html, /class="heat"/, path);
   }
 });
 
 test('adres: kurallı olmayan istek kurallı adrese yönlenir', async () => {
-  const messy = await get('/tr/test?s=ma&f=50&l=20&cash=1000&file=veri.csv&x=%3Cscript%3E');
+  const messy = await get('/tr?s=ma&f=50&l=20&cash=1000&file=veri.csv&x=%3Cscript%3E');
   assert.equal(messy.status, 302);
-  assert.equal(messy.headers.get('location'), '/tr/test?c=bitcoin&tf=d&s=ma&f=20&l=50');
-  const clean = await get('/tr/test?c=bitcoin&tf=d&s=ma&f=20&l=50');
+  assert.equal(messy.headers.get('location'), '/tr?c=bitcoin&tf=d&s=ma&f=20&l=50');
+  const clean = await get('/tr?c=bitcoin&tf=d&s=ma&f=20&l=50');
   assert.equal(clean.status, 200);
-  const slash = await testDesk(new Request(`${ORIGIN}/tr/test/`), ENV, 'tr', { fetch: fakeKraken(), cache: null });
+  const slash = await dashboard(new Request(`${ORIGIN}/tr/`), ENV, 'tr', { fetch: fakeKraken(), cache: null });
   assert.equal(slash.status, 302);
-  assert.equal(slash.headers.get('location'), '/tr/test');
+  assert.equal(slash.headers.get('location'), '/tr');
+  const first = await get('/tr');
+  assert.equal(first.status, 200, 'adreste ayar yoksa varsayılan test: düzenli alım');
+  assert.match(await first.text(), /value="dca" checked/);
 });
 
 test('adres: zararlı girdi sayfaya yansımaz', async () => {
   const attack = '"><script>alert(1)</script>';
   const p = new URLSearchParams({ c: attack, s: attack, tf: attack, from: attack, to: attack, f: attack, cash: attack, de: attack });
-  const res = await get(`/tr/test?${p}`);
+  const res = await get(`/tr?${p}`);
   assert.equal(res.status, 302);
   const location = res.headers.get('location');
   assert.doesNotMatch(location, /script|%3C|</i);
@@ -365,39 +368,39 @@ test('önbellek: aynı adresin ikinci isteği hesap yapmadan yanıtlanır', asyn
   const cache = fakeCache();
   const calls = [];
   const deps = { fetch: fakeKraken(calls), cache };
-  const first = await get('/tr/test?c=bitcoin&tf=d&s=ma&f=20&l=50', deps);
+  const first = await get('/tr?c=bitcoin&tf=d&s=ma&f=20&l=50', deps);
   assert.match(first.headers.get('cache-control'), /public/);
   const body = await first.text();
   assert.equal(calls.length, 1);
-  const second = await get('/tr/test?c=bitcoin&tf=d&s=ma&f=20&l=50', deps);
+  const second = await get('/tr?c=bitcoin&tf=d&s=ma&f=20&l=50', deps);
   assert.equal(await second.text(), body);
   assert.equal(calls.length, 1);
   // Başka bir kural aynı fiyat verisini önbellekten alır, sayfası ayrı saklanır.
-  await get('/tr/test?c=bitcoin&tf=d&s=rsi&rn=14&rl=30&rh=70', deps);
+  await get('/tr?c=bitcoin&tf=d&s=rsi&rn=14&rl=30&rh=70', deps);
   assert.equal(calls.length, 1);
   assert.equal(cache.store.size, 3);
 });
 
-test('kaynak yanıt vermezse sayfa hata mesajıyla açılır ve önbelleğe girmez', async () => {
+test('kaynak yanıt vermezse panel açılır, test bölümü hatayı söyler; sayfa önbelleğe girmez', async () => {
   const cache = fakeCache();
-  const res = await get('/tr/test', { fetch: async () => new Response('', { status: 502 }), cache });
-  assert.equal(res.status, 503);
+  const res = await get('/tr', { fetch: async () => new Response('', { status: 502 }), cache });
+  assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'no-store');
   assert.match(await res.text(), /role="alert"/);
   assert.equal(cache.store.size, 0);
 });
 
 test('Kraken\'de olmayan para biriminde sayfa yine açılır ve CSV yüklemeyi önerir', async () => {
-  const res = await testDesk(new Request(`${ORIGIN}/tr/test`), { ...ENV, CURRENCY: 'try' }, 'tr', { fetch: fakeKraken(), cache: null });
+  const res = await dashboard(new Request(`${ORIGIN}/tr`), { ...ENV, CURRENCY: 'try' }, 'tr', { fetch: fakeKraken(), cache: null });
   assert.equal(res.status, 200);
   const html = await res.text();
   assert.match(html, /role="alert"/);
   assert.match(html, /type="file"/);
-  assert.doesNotMatch(html, /<select name="c"/);
+  assert.doesNotMatch(html, /name="c"/);
 });
 
 test('CSV yükleme: geçerli dosya test edilir, sonuç saklanmaz ve paylaşılmaz', async () => {
-  const res = await upload('/tr/test', { s: 'ma', f: '10', l: '30', cash: '5000' }, csvFrom('daily', 300));
+  const res = await upload('/tr', { s: 'ma', f: '10', l: '30', cash: '5000' }, csvFrom('daily', 300));
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'no-store');
   const html = await res.text();
@@ -405,51 +408,61 @@ test('CSV yükleme: geçerli dosya test edilir, sonuç saklanmaz ve paylaşılma
   assert.match(html, /noindex/);
   assert.doesNotMatch(html, /veri\.csv/, 'dosya adı sayfaya yazılmaz');
   assert.doesNotMatch(html, /undefined|NaN|\[object/);
-  assert.doesNotMatch(html, /€/, 'yüklenen verinin para birimi bilinmez');
-  const weekly = await upload('/en/test', { s: 'dca', da: '50', de: 'm' }, csvFrom('weekly', 400));
+  const result = html.slice(html.indexOf('id="r"'), html.indexOf('id="bot"'));
+  assert.ok(result.length > 1000);
+  assert.doesNotMatch(result, /€/, 'yüklenen verinin para birimi bilinmez');
+  const weekly = await upload('/en', { s: 'dca', da: '50', de: 'm' }, csvFrom('weekly', 400));
   assert.equal(weekly.status, 200);
 });
 
 test('CSV yükleme: sınırlar ve hatalar', async () => {
-  assert.equal((await upload('/tr/test', {}, 'x', { length: MAX_CSV_BYTES + 64 * 1024 })).status, 413);
-  assert.equal((await upload('/tr/test', {}, 'x', { length: null })).status, 411);
-  assert.equal((await upload('/tr/test', {}, '')).status, 400);
-  assert.equal((await upload('/tr/test', {}, null)).status, 400);
-  assert.equal((await upload('/tr/test', {}, 'a,b\n1,2\n3,4')).status, 422);
-  const few = await upload('/tr/test', {}, 'date,close\n2025-01-01,1\n2025-01-02,2');
+  assert.equal((await upload('/tr', {}, 'x', { length: MAX_CSV_BYTES + 64 * 1024 })).status, 413);
+  assert.equal((await upload('/tr', {}, 'x', { length: null })).status, 411);
+  assert.equal((await upload('/tr', {}, '')).status, 400);
+  assert.equal((await upload('/tr', {}, null)).status, 400);
+  assert.equal((await upload('/tr', {}, 'a,b\n1,2\n3,4')).status, 422);
+  const few = await upload('/tr', {}, 'date,close\n2025-01-01,1\n2025-01-02,2');
   assert.equal(few.status, 422);
   assert.match(await few.text(), /role="alert"/);
-  const plain = await testDesk(new Request(`${ORIGIN}/tr/test`, { method: 'POST', headers: { 'content-type': 'text/plain', 'content-length': '5' }, body: 'hello' }), ENV, 'tr', { cache: null });
+  const plain = await dashboard(new Request(`${ORIGIN}/tr`, { method: 'POST', headers: { 'content-type': 'text/plain', 'content-length': '5' }, body: 'hello' }), ENV, 'tr', { cache: null });
   assert.equal(plain.status, 415);
-  const attack = await upload('/tr/test', { s: '<script>alert(1)</script>' }, `date,close\n<img src=x onerror=alert(1)>,1\n${csvFrom('daily', 60).split('\n').slice(1).join('\n')}`);
+  const attack = await upload('/tr', { s: '<script>alert(1)</script>' }, `date,close\n<img src=x onerror=alert(1)>,1\n${csvFrom('daily', 60).split('\n').slice(1).join('\n')}`);
   assert.doesNotMatch(await attack.text(), /alert\(1\)|onerror/);
 });
 
 // ---------------------------------------------------------------------------------------------
 // Site ve bot bağlantıları
 
-test('yönlendirici: /test tarayıcının diline gider; robots.txt ayar bileşimlerini kapatır', async () => {
+test('yönlendirici: eski /test adresleri panelin test bölümüne gider; robots.txt ayar bileşimlerini kapatır', async () => {
   const ctx = { waitUntil() {} };
   const plain = await worker.fetch(new Request(`${ORIGIN}/test?s=rsi`, { headers: { 'accept-language': 'de-DE,de;q=0.9' } }), ENV, ctx);
   assert.equal(plain.status, 302);
-  assert.equal(plain.headers.get('location'), '/de/test?s=rsi');
+  assert.equal(plain.headers.get('location'), '/de?s=rsi#test');
+  const old = await worker.fetch(new Request(`${ORIGIN}/en/test?c=bitcoin&s=hold`), ENV, ctx);
+  assert.equal(old.status, 301);
+  assert.equal(old.headers.get('location'), '/en?c=bitcoin&s=hold#test');
   const robots = await worker.fetch(new Request(`${ORIGIN}/robots.txt`), ENV, ctx);
-  assert.match(await robots.text(), /Disallow: \/\*\/test\?/);
-  const wrong = await worker.fetch(new Request(`${ORIGIN}/tr/test`, { method: 'DELETE' }), ENV, ctx);
+  assert.match(await robots.text(), /Disallow: \/\*\?/);
+  assert.equal((await worker.fetch(new Request(`${ORIGIN}/trtest`), ENV, ctx)).status, 404);
+  const wrong = await worker.fetch(new Request(`${ORIGIN}/tr`, { method: 'DELETE' }), ENV, ctx);
   assert.equal(wrong.status, 404);
   assert.equal((await worker.fetch(new Request(`${ORIGIN}/xx/test`), ENV, ctx)).status, 404);
 });
 
-test('tanıtım sayfası dört dilde test masasına bağlanır', () => {
-  const cfg = readConfig(ENV);
-  for (const lang of LANGS) assert.match(landingPage(cfg, { lang }), new RegExp(`href="/${lang}/test"`));
+test('panel dört dilde test bölümüne bağlanır; formlar panelin kendi adresine gider', async () => {
+  for (const lang of LANGS) {
+    const html = await (await get(`/${lang}`)).text();
+    assert.match(html, /href="#test"/);
+    assert.match(html, new RegExp(`action="/${lang}#r"`));
+    assert.match(html, new RegExp(`formaction="/${lang}#r"`));
+  }
 });
 
 test('bot: /test kullanıcının dilindeki adresi verir; öneri cümlesi yoktur', async () => {
   for (const word of ['/test', '/backtest', '/strateji', '/Strategie']) assert.equal(parseCommand(word).name, 'test');
   const net = fakeNet();
   const text = await handleMessage(BOT_ENV({ LANGUAGE: 'de' }), { chat: { id: 42, type: 'private' }, text: '/test' }, { fetch: net.fetcher, origin: ORIGIN });
-  assert.match(text, new RegExp(`${ORIGIN}/de/test`));
+  assert.match(text, new RegExp(`${ORIGIN}/de#test`));
   assert.equal(net.sent.length, 1);
   assert.equal(net.calls.length, 1, 'yalnızca Telegram\'a gidilir');
   // Adres bilinmiyorsa (sınama ortamı gibi) uydurma bağlantı verilmez.

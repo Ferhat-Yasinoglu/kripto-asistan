@@ -10,6 +10,12 @@ export default {
   h1: 'Was wäre gewesen?',
   lead: 'Wähle eine Regel und teste sie an historischen Kursen: Wie viel hätte sie gewonnen, wie viel verloren, und wie hätte sie im Vergleich zum bloßen Halten abgeschnitten?',
   promise: 'Keine Kauf- oder Verkaufsempfehlung. Gerechnet wird nur mit Daten aus der Vergangenheit; über die Zukunft sagt das nichts aus.',
+  simple: {
+    coin: 'Coin', rule: 'Plan oder Regel', amount: 'Betrag', period: 'Zeitraum',
+    advanced: 'Erweiterte Einstellungen', advancedHint: 'Daten, Regelfenster, Kosten, Ausstiegsregeln und deine eigene CSV-Datei.',
+    allDetails: 'Alle Einzelheiten zeigen', verdict: 'Kurz gesagt', fromTo: 'Beginn → Ende',
+    short: { dca: 'Regelmäßig gleicher Betrag', hold: 'Einmal kaufen, warten', ma: 'Zwei Durchschnitte', rsi: 'Stärkeindex', bb: 'Kursbänder', macd: 'Momentum-Linien' },
+  },
 
   // Form
   formTitle: 'Einstellungen',
