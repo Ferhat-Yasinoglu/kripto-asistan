@@ -416,7 +416,7 @@ function newsList(d, news, now) {
     .filter((it) => it && typeof it.title === 'string' && /^https?:\/\//.test(String(it.link || '')))
     .filter((it) => now - (it.at ?? now) <= 3 * 86400000)
     .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
-    .slice(0, 9);
+    .slice(0, 7);
   if (!items.length) return `<p class="empty">${d.noNews}</p>`;
   return `<ol>${items.map((it) => {
     const tag = it.level >= 2 ? `<i class="tag u">${d.urgent}</i>` : it.level === 1 ? `<i class="tag w">${d.watched}</i>` : '';
