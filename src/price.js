@@ -13,6 +13,7 @@ function headers(env) {
 
 const KRAKEN = 'https://api.kraken.com/0/public/OHLC';
 export const KRAKEN_COINS = { bitcoin: 'XBT', ethereum: 'ETH', solana: 'SOL', litecoin: 'LTC', cardano: 'ADA', ripple: 'XRP', binancecoin: 'BNB' };
+const COIN_NAMES = { bitcoin: 'Bitcoin', ethereum: 'Ethereum', solana: 'Solana', litecoin: 'Litecoin', cardano: 'Cardano', ripple: 'XRP', binancecoin: 'BNB' };
 export const KRAKEN_CURRENCIES = new Set(['eur', 'usd', 'gbp', 'chf']);
 
 function krakenPair(cfg, coin) {
@@ -50,7 +51,10 @@ export function parseCandles(rows) {
     const old = close(ref);
     return old == null ? null : ((price - old) / old) * 100;
   };
-  return { price, change1h: changeSince(1), change24h: changeSince(24), change7d: changeSince(168), ath: null, fromAth: null };
+  // Son 7 günün saatlik kapanışları küçük grafik için (CoinGecko'nun 7 günlük fiyat dizisinin karşılığı).
+  const from = Number(last[0]) - 168 * 3600;
+  const spark = sparkline(rows.filter((row) => Number(row[0]) >= from).map(close));
+  return { price, change1h: changeSince(1), change24h: changeSince(24), change7d: changeSince(168), ath: null, fromAth: null, spark };
 }
 
 export function parseMarket(rows, coin = null) {
@@ -102,7 +106,7 @@ export async function fetchMarkets(env, cfg, fetcher = fetch, coins = cfg.coins)
   } catch { /* yedek kaynağa geç */ }
   await Promise.all(coins.filter((c) => !out[c]).map(async (coin) => {
     const market = parseCandles(await krakenCandles(cfg, 60, fetcher, undefined, coin));
-    if (market) out[coin] = market;
+    if (market) out[coin] = { ...market, name: COIN_NAMES[coin] || null };
   }));
   return out;
 }

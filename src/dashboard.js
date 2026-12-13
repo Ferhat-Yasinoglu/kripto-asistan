@@ -385,20 +385,29 @@ function stats(d, n, bot, market) {
 
 function marketTable(d, n, rows, lang, cur) {
   if (!rows.length) return `<p class="empty">${d.waiting}</p>`;
-  const num = (v, c = '') => `<td class="${c}"><span class="n${cls(v)}">${esc(n.pct(v))}</span></td>`;
-  const body = rows.map((r, i) => `<tr>
-<td class="rk c-rk">${r.rank ?? i + 1}</td>
+  // Bir sütunun hiçbir satırda değeri yoksa (örneğin yedek kaynakta piyasa değeri yok) sütun gösterilmez.
+  const has = (key) => rows.some((r) => Number.isFinite(r[key]));
+  const show = { rank: has('rank'), h1: has('change1h'), d7: has('change7d'), cap: has('cap'), vol: has('volume'), spark: rows.some((r) => Array.isArray(r.spark)) };
+  const c = d.col;
+  const num = (v, cl = '') => `<td class="${cl}"><span class="n${cls(v)}">${esc(n.pct(v))}</span></td>`;
+  const body = rows.map((r) => `<tr>
+${show.rank ? `<td class="rk c-rk">${Number.isFinite(r.rank) ? r.rank : '—'}</td>` : ''}
 <td class="l"><span class="coin">${coinIcon(r.id)}<span>${esc(r.name || symbolOf(r.id))}<small>${esc(symbolOf(r.id))}</small></span></span></td>
 <td class="pr"><span class="n">${esc(n.money(r.price))}</span></td>
-${num(r.change1h, 'c-1h')}${num(r.change24h)}${num(r.change7d, 'c-7d')}
-<td class="c-cap"><span class="n">${esc(n.big(r.cap))}</span></td>
-<td class="c-vol"><span class="n">${esc(n.big(r.volume))}</span></td>
-<td>${sparkSvg(r.spark) || '<span class="n">—</span>'}</td>
+${show.h1 ? num(r.change1h, 'c-1h') : ''}${num(r.change24h)}${show.d7 ? num(r.change7d, 'c-7d') : ''}
+${show.cap ? `<td class="c-cap"><span class="n">${esc(n.big(r.cap))}</span></td>` : ''}
+${show.vol ? `<td class="c-vol"><span class="n">${esc(n.big(r.volume))}</span></td>` : ''}
+${show.spark ? `<td>${sparkSvg(r.spark) || '<span class="n">—</span>'}</td>` : ''}
 <td class="c-go"><a class="try" href="/${lang}?c=${encodeURIComponent(r.id)}#test" aria-label="${attr(d.testItLabel(symbolOf(r.id)))}">${d.testIt}</a></td>
 </tr>`).join('');
-  const c = d.col;
+  const head = [
+    show.rank ? `<th class="c-rk">${c.rank}</th>` : '', `<th class="l">${c.coin}</th>`, `<th>${c.price} <span dir="ltr">(${esc(cur)})</span></th>`,
+    show.h1 ? `<th class="c-1h">${c.h1}</th>` : '', `<th>${c.h24}</th>`, show.d7 ? `<th class="c-7d">${c.d7}</th>` : '',
+    show.cap ? `<th class="c-cap">${c.cap}</th>` : '', show.vol ? `<th class="c-vol">${c.vol}</th>` : '', show.spark ? `<th>${c.spark}</th>` : '',
+    `<th class="c-go"><span hidden>${d.testIt}</span></th>`,
+  ].join('');
   return `<div style="overflow-x:auto"><table class="mkt">
-<thead><tr><th class="c-rk">${c.rank}</th><th class="l">${c.coin}</th><th>${c.price} <span dir="ltr">(${esc(cur)})</span></th><th class="c-1h">${c.h1}</th><th>${c.h24}</th><th class="c-7d">${c.d7}</th><th class="c-cap">${c.cap}</th><th class="c-vol">${c.vol}</th><th>${c.spark}</th><th class="c-go"><span hidden>${d.testIt}</span></th></tr></thead>
+<thead><tr>${head}</tr></thead>
 <tbody>${body}</tbody></table></div>`;
 }
 

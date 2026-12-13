@@ -204,6 +204,8 @@ test('fiyat: CoinGecko yanıt vermezse Kraken mumlarına düşer', async () => {
   assert.equal(parsed.price, 110);
   assert.ok(Math.abs(parsed.change24h - 10) < 1e-9);
   assert.ok(Math.abs(parsed.change7d - 25) < 1e-9);
+  assert.equal(parsed.spark.length, 42, 'yedek kaynakta da 7 günlük küçük grafik');
+  assert.equal(parsed.spark[41], 110);
   assert.equal(parseCandles([]), null);
 
   const day = Date.UTC(2026, 10, 1) / 1000;
