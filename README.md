@@ -269,6 +269,12 @@ Secrets). Redeploy after editing the file; variables added in the dashboard are 
 - **Telegram:** the messages sent to you.
 - **Anthropic (only if you added a key):** headlines, your question and a one-line summary (price, number of purchases,
   total invested). Without a key nothing is sent.
+- **Cloudflare Workers AI (site assistant):** a visitor's question goes to the model together with the prices, mood and
+  headlines shown on the page. The site stores only the number of questions per day, never the text. The same model writes
+  the short daily summary. Limits: 5 questions a minute per address, `ASKS_PER_DAY` (100) in total. Answers can be wrong;
+  savings results are calculated by this code from real past prices, not by the model.
+- **Pusula (only if you add `PUSULA_API_KEY`):** the site assistant asks the gateway at `PUSULA_URL` first and falls back
+  to Workers AI. Pusula passes the question to an AI provider.
 - **Status badge** (`/badge.svg`): shows only when prices were last checked and how many coins are watched.
 
 No tracking code, analytics or third-party scripts.
@@ -314,7 +320,9 @@ header.
 | `src/profile.js` | The bot's Telegram profile: description and command menu, in four languages |
 | `src/dashboard.js` | The dashboard page: ticker, market cards, markets table, news, bot section (four languages) |
 | `src/savings.js` | Savings calculator: sums, texts (four languages) and page section |
-| `src/site.js`, `src/shell.js` | The bot section's texts, language choice, compass mark |
+| `src/assistant.js` | Site assistant: question box and daily summary (Pusula, Workers AI), limits |
+| `src/hero.js` | Page opening: question box, 7-day chart, fear and greed scale, daily summary |
+| `src/site.js`, `src/shell.js` | The bot section's texts, language choice, site mark |
 | `src/badge.js` | Live status badge |
 | `src/backtest/indicators.js`, `engine.js`, `metrics.js` | Indicators, trade simulation, result metrics |
 | `src/backtest/strategies.js`, `run.js` | Reading and limiting settings, rules, test runs, parameter sweep |
