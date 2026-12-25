@@ -18,7 +18,7 @@ const MIN_ANNUAL_DAYS = 90;
 
 // Biçimleyiciler bir kez kurulur ve isteklerin arasında saklanır (kurmak pahalıdır).
 const formats = new Map();
-function formatFor(lang, currency) {
+export function formatFor(lang, currency) {
   const key = `${lang}|${currency || ''}`;
   if (!formats.has(key)) {
     const locale = DATE_LOCALE[lang] || DATE_LOCALE.tr;

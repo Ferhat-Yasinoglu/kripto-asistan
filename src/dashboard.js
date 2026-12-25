@@ -10,6 +10,7 @@ import { moodKey } from './overview.js';
 import { siteText } from './site.js';
 import { deskText } from './backtest/lang/index.js';
 import { deskSection, DESK_CSS } from './backtest/page.js';
+import { savingsSection, savingsText, SAVINGS_CSS } from './savings.js';
 
 const LOCALE = { tr: 'tr-TR', en: 'en-GB', de: 'de-DE', fa: 'fa-IR-u-nu-latn' };
 
@@ -457,8 +458,9 @@ ${shared ? `<ol class="steps" aria-label="${attr(d.stepsTitle)}">${d.steps.map((
 }
 
 // market: botun son ölçümü ({ coins, overview, at }) ya da null. news: haber havuzu (botun KV'si).
+// savings: birikim hesaplayıcının girdileri (bkz. savings.js) ya da null (bölüm gösterilmez).
 // desk: test masasının girdileri (bkz. backtest/page.js deskSection). now: şimdiki an (ms).
-export function dashboardPage(cfg, { lang = cfg.lang, market = null, news = [], desk = {}, now = Date.now(), query = '', noindex = false } = {}) {
+export function dashboardPage(cfg, { lang = cfg.lang, market = null, news = [], desk = {}, savings = null, now = Date.now(), query = '', noindex = false } = {}) {
   const L = LANGS.includes(lang) ? lang : 'tr';
   const d = dashText(L);
   const s = siteText(L);
@@ -482,12 +484,12 @@ export function dashboardPage(cfg, { lang = cfg.lang, market = null, news = [], 
 <meta name="description" content="${attr(d.desc)}">
 ${query || noindex ? '<meta name="robots" content="noindex">' : ''}
 ${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="/${l}">`).join('')}
-<style>${CSS}${DESK_CSS}</style>
+<style>${CSS}${DESK_CSS}${SAVINGS_CSS}</style>
 </head>
 <body>
 <header class="top"><div class="wrap">
 <a class="brand" href="/${L}">${MARK}<b>${NAME}</b></a>
-<nav class="menu" aria-label="${attr(d.nav.market)}"><a href="#market">${d.nav.market}</a><a href="#news">${d.nav.news}</a><a href="#test">${d.nav.test}</a><a href="#bot">${d.nav.bot}</a></nav>
+<nav class="menu" aria-label="${attr(d.nav.market)}"><a href="#market">${d.nav.market}</a><a href="#news">${d.nav.news}</a>${savings ? `<a href="#save">${savingsText(L).nav}</a>` : ''}<a href="#test">${d.nav.test}</a><a href="#bot">${d.nav.bot}</a></nav>
 <div class="side">
 <nav class="langs" aria-label="Language">${LANGS.map((l) => `<a href="/${l}${attr(suffix)}" lang="${l}" hreflang="${l}" title="${NAMES[l]}"${l === L ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
 <a class="btn" href="${attr(href)}" rel="noopener">${shared ? s.open : s.own}</a>
@@ -515,6 +517,7 @@ ${marketTable(d, n, rows, L, cur)}
 ${newsList(d, news, now)}
 </div>
 </div>
+${savings ? savingsSection(cfg, { lang: L, ...savings }) : ''}
 ${deskSection(cfg, { lang: L, ...desk })}
 ${botBlock(cfg, L, d, s, bot)}
 </main>

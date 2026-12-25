@@ -1,6 +1,7 @@
 // Sitenin tek sayfası (canlı panel) ve içindeki strateji testinin istekleri.
 //   GET  /{dil}                 → panel; test bölümünde varsayılan test (ilk coin, aylık düzenli alım)
 //   GET  /{dil}?c=…&s=…         → adresteki ayarlarla test; kurallı olmayan adres kurallısına yönlenir
+//   GET  /{dil}?sc=…&sa=…&sy=… → birikim hesaplayıcı (coin, aylık tutar, yıl); testin ayarlarıyla birlikte de olabilir
 //   POST /{dil}                 → yüklenen CSV dosyasıyla test (dosya saklanmaz)
 // Hiçbir şey kalıcı olarak yazılmaz: fiyat geçmişi ve üretilen sayfa yalnızca Cloudflare'in geçici
 // önbelleğinde tutulur. Her istek sınırlı iş yapar: ayarlar sınırlanır, dosya boyutu sınırlıdır.
@@ -11,6 +12,7 @@ import { runTest } from './run.js';
 import { historyCoins, loadHistory, parseCsv, MAX_CSV_BYTES } from './data.js';
 import { dashboardPage } from '../dashboard.js';
 import { loadMarket, loadPool } from '../state.js';
+import { parseSavings, savingsQuery, SAVE_KEYS } from '../savings.js';
 
 // Panelde canlı fiyatlar da var: sayfa en çok 5 dakika saklanır (bot 15 dakikada bir ölçer).
 const PAGE_SECONDS = 300;
@@ -48,9 +50,9 @@ export async function dashboard(request, env, lang, deps = {}) {
     const [market, news] = await Promise.all([loadMarket(env.STATE).catch(() => null), loadPool(env.STATE).catch(() => [])]);
     return { market, news };
   };
-  const page = async (desk, query, options) => {
+  const page = async (desk, query, options, savings = null) => {
     const { market, news } = await live();
-    return html(dashboardPage(cfg, { lang, market, news, query, noindex: request.method === 'POST', now: deps.now ?? Date.now(), desk: { coins, origin: url.origin, ...desk } }), lang, options);
+    return html(dashboardPage(cfg, { lang, market, news, query, savings, noindex: request.method === 'POST', now: deps.now ?? Date.now(), desk: { coins, origin: url.origin, ...desk } }), lang, options);
   };
 
   if (request.method === 'POST') {
@@ -81,9 +83,14 @@ export async function dashboard(request, env, lang, deps = {}) {
   }
 
   const hasQuery = url.search.length > 1;
-  const read = hasQuery ? (name) => url.searchParams.get(name) : (name) => FIRST[name] ?? null;
+  const keys = [...url.searchParams.keys()];
+  const hasSave = keys.some((k) => SAVE_KEYS.includes(k));
+  // Yalnızca hesaplayıcının alanları varsa test varsayılanıyla açılır.
+  const hasTest = keys.some((k) => !SAVE_KEYS.includes(k));
+  const read = hasTest ? (name) => url.searchParams.get(name) : (name) => FIRST[name] ?? null;
   const spec = parseSpec(read, coins.length ? coins : ['']);
-  const canonical = specQuery(spec);
+  const saveSpec = parseSavings((name) => url.searchParams.get(name), coins);
+  const canonical = [hasTest || !hasSave ? specQuery(spec) : '', hasSave && coins.length ? savingsQuery(saveSpec) : ''].filter(Boolean).join('&');
   // Adres kurallı değilse (fazladan alan, sınır dışı değer, sondaki bölü) kurallısına yönlendirilir:
   // aynı test hep aynı adreste durur, önbellek de buna göre çalışır.
   if ((hasQuery && url.search.slice(1) !== canonical) || url.pathname !== path) {
@@ -99,13 +106,17 @@ export async function dashboard(request, env, lang, deps = {}) {
       if (hit) return hit;
     } catch { /* önbellek okunamadıysa sayfa yeniden üretilir */ }
   }
-  const hist = await loadHistory(cfg, spec.c, spec.tf, { fetcher: deps.fetch || fetch, cache, cacheBase: url.origin, waitUntil });
+  const load = (coin, tf) => loadHistory(cfg, coin, tf, { fetcher: deps.fetch || fetch, cache, cacheBase: url.origin, waitUntil });
+  const shared = spec.tf === 'w' && spec.c === saveSpec.coin; // aynı fiyat geçmişi iki kez istenmez
+  const first = load(spec.c, spec.tf);
+  const [hist, saveHist] = await Promise.all([first, shared ? first : load(saveSpec.coin, 'w')]);
+  const savings = { spec: saveSpec, coins, hist: saveHist };
   // Geçmiş fiyatlar gelmezse panelin geri kalanı yine açılır; yalnızca test bölümü bunu söyler (saklanmaz).
-  if (!hist) return page({ spec, error: { kind: 'noData' } }, query);
+  if (!hist) return page({ spec, error: { kind: 'noData' } }, query, {}, savings);
   const result = runTest(spec, hist);
-  if (result.error) return page({ spec, hist, error: { kind: 'short', have: result.have, need: result.need } }, query);
-  const response = await page({ spec, hist, result }, query, { cache: `public, max-age=${PAGE_SECONDS}` });
-  if (cache) {
+  if (result.error) return page({ spec, hist, error: { kind: 'short', have: result.have, need: result.need } }, query, {}, savings);
+  const response = await page({ spec, hist, result }, query, saveHist ? { cache: `public, max-age=${PAGE_SECONDS}` } : {}, savings);
+  if (cache && saveHist) {
     const put = cache.put(key, response.clone()).catch(() => {});
     if (waitUntil) waitUntil(put);
     else await put;

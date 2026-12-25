@@ -175,6 +175,9 @@ bot; in single-user mode it opens this repository. This repository's live page:
   coin. On a phone the table keeps price, 24h and the mini chart.
 - **Latest news:** the newest items from the bot's news pool, urgent and watched ones marked, each with its outlet and
   age. Links go straight to the outlet.
+- **Savings calculator** (`/en#save`): «what if you had saved every month?» Pick a coin, a monthly amount and a start (1 to 10
+  years ago); it shows what you would have paid in, what it would be worth, the worst moment on the way and how the result
+  changes with a different start. Real weekly Kraken prices, 0.5% fee and 0.1% slippage included. No prediction, no advice.
 - **Strategy test** and **Telegram bot** sections below (see the next section).
 - **It updates itself:** the bot measures prices and reads the news every 15 minutes; the page shows that latest reading
   and says how old it is. The page itself makes no outside requests, runs no scripts and loads no outside resources.
@@ -289,6 +292,7 @@ header.
 | --- | --- |
 | `GET /` | Goes to the dashboard in the browser's language |
 | `GET /{lang}` | Live dashboard: markets, news, strategy test, bot (no scripts, no outside resources); test settings live in the address |
+| `GET /{lang}?sc=…&sa=…&sy=…` | Savings calculator: coin, monthly amount, years; can be combined with test settings |
 | `POST /{lang}` | Strategy test on an uploaded CSV file (at most 400 KB; the file is not stored) |
 | `GET /{lang}/test` | Old address of the test desk; moves to `/{lang}#test` |
 | `GET /health` | Setup state; contains no secrets |
@@ -309,6 +313,7 @@ header.
 | `src/telegram.js`, `src/setup.js` | Telegram API, webhook setup, ownership |
 | `src/profile.js` | The bot's Telegram profile: description and command menu, in four languages |
 | `src/dashboard.js` | The dashboard page: ticker, market cards, markets table, news, bot section (four languages) |
+| `src/savings.js` | Savings calculator: sums, texts (four languages) and page section |
 | `src/site.js`, `src/shell.js` | The bot section's texts, language choice, compass mark |
 | `src/badge.js` | Live status badge |
 | `src/backtest/indicators.js`, `engine.js`, `metrics.js` | Indicators, trade simulation, result metrics |
@@ -336,7 +341,7 @@ SIL OFL 1.1, licenses in `tools/readme/fonts/`) are embedded in each image, redu
 chat uses the bot's own messages from `src/i18n.js`. `docs/dashboard.png` and `docs/test-desk.png` are screenshots of the
 live English page (`/en`, 1280 pixels wide; the test section shows its default, monthly BTC purchases). Market value, volume, Bitcoin's share and the total market come from CoinGecko; without a `COINGECKO_API_KEY` Cloudflare's shared addresses are often refused, prices then come from Kraken and those columns and cards are left out. `docs/cover.png` (source `docs/kaynak/cover.html`, 1280×640 at 2×) is ready to use as the repository's social preview (Settings → Social preview).
 
-To add a language, add one block to `src/i18n.js` (bot) and `src/site.js` and `src/dashboard.js` (page) and one file under
+To add a language, add one block to `src/i18n.js` (bot) and `src/site.js`, `src/dashboard.js` and `src/savings.js` (page) and one file under
 `src/backtest/lang/`. One rule for contributions: the tool never steers anyone to buy or sell.
 
 ## License

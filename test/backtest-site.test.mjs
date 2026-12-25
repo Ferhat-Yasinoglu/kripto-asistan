@@ -371,14 +371,15 @@ test('önbellek: aynı adresin ikinci isteği hesap yapmadan yanıtlanır', asyn
   const first = await get('/tr?c=bitcoin&tf=d&s=ma&f=20&l=50', deps);
   assert.match(first.headers.get('cache-control'), /public/);
   const body = await first.text();
-  assert.equal(calls.length, 1);
+  // İki istek: testin günlük, birikim hesabının haftalık fiyatları.
+  assert.equal(calls.length, 2);
   const second = await get('/tr?c=bitcoin&tf=d&s=ma&f=20&l=50', deps);
   assert.equal(await second.text(), body);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
   // Başka bir kural aynı fiyat verisini önbellekten alır, sayfası ayrı saklanır.
   await get('/tr?c=bitcoin&tf=d&s=rsi&rn=14&rl=30&rh=70', deps);
-  assert.equal(calls.length, 1);
-  assert.equal(cache.store.size, 3);
+  assert.equal(calls.length, 2);
+  assert.equal(cache.store.size, 4);
 });
 
 test('kaynak yanıt vermezse panel açılır, test bölümü hatayı söyler; sayfa önbelleğe girmez', async () => {
