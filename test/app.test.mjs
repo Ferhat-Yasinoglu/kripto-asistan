@@ -554,6 +554,21 @@ test('profil: /setup botun açıklamasını ve komut menüsünü dört dilde yaz
   assert.deepEqual(await setupProfile(ENV({ TELEGRAM_BOT_TOKEN: '' }), pub, 'https://x.example', fetcher), { ok: false, done: 0, total: 0 });
 });
 
+test('profil resmi: bir kez yüklenir, başarısız olursa yeniden denenir', async () => {
+  const { setupPhoto } = await import('../src/profile.js');
+  const env = ENV({ STATE: fakeKV({}) });
+  assert.equal(await setupPhoto(env, async () => Response.json({ ok: false })), 'failed');
+  const calls = [];
+  const fetcher = async (url, init) => { calls.push({ url: String(url), form: init.body }); return Response.json({ ok: true }); };
+  assert.equal(await setupPhoto(env, fetcher), 'set');
+  assert.match(calls[0].url, /\/setMyProfilePhoto$/);
+  assert.deepEqual(JSON.parse(calls[0].form.get('photo')), { type: 'static', photo: 'attach://file' });
+  const head = new Uint8Array(await calls[0].form.get('file').arrayBuffer()).slice(0, 3);
+  assert.deepEqual([...head], [0xff, 0xd8, 0xff], 'JPG');
+  assert.equal(await setupPhoto(env, fetcher), 'same');
+  assert.equal(calls.length, 1);
+});
+
 test('komut: /piyasa, /ozet ve /haber saklanan ölçümden ve havuzdan çalışır', async () => {
   const snapshot = { coins: { bitcoin: { price: 80000, change24h: 1, change7d: 2 } }, overview: { capChange24h: -1.5, btcDominance: 54.1, mood: 30, stable: {} }, at: NOW };
   const pool = [

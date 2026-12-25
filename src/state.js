@@ -43,6 +43,9 @@ export const loadAsks = (kv) => get(kv, 'asks', {});
 export const saveAsks = (kv, value) => put(kv, 'asks', value);
 export const loadBrief = (kv) => get(kv, 'brief', {});
 export const saveBrief = (kv, value) => put(kv, 'brief', value);
+// Telegram'a yüklenmiş profil resminin kimliği.
+export const loadPhoto = (kv) => get(kv, 'photo', null);
+export const savePhoto = (kv, id) => put(kv, 'photo', id);
 export const loadMeta = (kv) => get(kv, 'meta', {});
 export const saveMeta = (kv, value) => put(kv, 'meta', value);
 export const loadWebhook = (kv) => get(kv, 'webhook', null);

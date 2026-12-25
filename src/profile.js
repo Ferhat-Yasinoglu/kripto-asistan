@@ -1,8 +1,10 @@
 // Botun Telegram profili: açıklama, kısa açıklama ve komut menüsü, dört dilde.
 // /setup bunu webhook'la birlikte kurar; kullanıcı Telegram'ı hangi dilde kullanıyorsa o dildeki metni görür.
-// Botun adı ve resmi buradan değiştirilmez (ad değişikliği Telegram'da sıkı sınırlıdır; BotFather'dan yapılır).
+// Botun adı buradan değiştirilmez (ad değişikliği Telegram'da sıkı sınırlıdır; BotFather'dan yapılır).
 
 import { LANGS } from './i18n.js';
+import { PHOTO_ID, PHOTO_JPG } from './profile-photo.js';
+import { loadPhoto, savePhoto } from './state.js';
 
 // Sınırlar: açıklama 512, kısa açıklama 120 karakter; komut adı küçük Latin harf, açıklaması 256 karakter.
 const TEXT = {
@@ -69,4 +71,19 @@ export async function setupProfile(env, cfg, origin, fetcher = fetch) {
   const results = await Promise.all(calls);
   const done = results.filter(Boolean).length;
   return { ok: done === results.length, done, total: results.length };
+}
+
+// Botun profil resmi. /setup herkese açık olduğu için aynı resim yalnızca bir kez yüklenir (kimliği KV'de durur).
+// Dönen: 'set' | 'same' | 'failed'
+export async function setupPhoto(env, fetcher = fetch) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.STATE) return 'failed';
+  if (await loadPhoto(env.STATE) === PHOTO_ID) return 'same';
+  const form = new FormData();
+  form.set('photo', JSON.stringify({ type: 'static', photo: 'attach://file' }));
+  form.set('file', new Blob([Uint8Array.from(atob(PHOTO_JPG), (c) => c.charCodeAt(0))], { type: 'image/jpeg' }), 'profil.jpg');
+  const ok = await fetcher(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setMyProfilePhoto`, { method: 'POST', body: form })
+    .then(async (res) => (await res.json().catch(() => ({}))).ok === true).catch(() => false);
+  if (!ok) return 'failed';
+  await savePhoto(env.STATE, PHOTO_ID);
+  return 'set';
 }

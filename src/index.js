@@ -16,7 +16,7 @@ import { safeEqual, setupWebhook } from './telegram.js';
 import { loadWebhook, saveWebhook, loadFeedReport } from './state.js';
 import { ownerChat } from './setup.js';
 import { preferredLang } from './site.js';
-import { setupProfile } from './profile.js';
+import { setupProfile, setupPhoto } from './profile.js';
 import { loadMarket } from './state.js';
 import { dashboard } from './backtest/route.js';
 import { badgeSvg } from './badge.js';
@@ -103,6 +103,7 @@ export default {
       const { status, ...result } = await setupWebhook(env, url.origin, { store });
       // Webhook kurulduysa botun profili de (açıklama, kısa açıklama, komut menüsü) dört dilde yazılır.
       if (result.ok) result.profile = await setupProfile(env, readConfig(env), url.origin).catch(() => ({ ok: false, done: 0, total: 0 }));
+      if (result.ok) result.photo = await setupPhoto(env).catch(() => 'failed');
       return json(result, status);
     }
 

@@ -131,8 +131,9 @@ Cloudflare plan is enough. No computer needed; every step works in a phone brows
 5. **Connect Telegram.** Open `https://kripto-asistan.<account>.workers.dev/setup` in a browser (the address is shown on
    the Worker page); you should see `"ok":true`. The Worker creates a random webhook secret, stores it in KV and tells
    Telegram its address. Opening the address again renews the secret. The same step fills in the bot's Telegram profile:
-   description, short description and command menu, in four languages (`"profile":{"ok":true…}` in the answer). Name and
-   picture are set in BotFather; a square profile picture is ready in `docs/profil.png` (`/setuserpic`; source `docs/kaynak/profil.html`).
+   description, short description and command menu, in four languages (`"profile":{"ok":true…}` in the answer), and once
+   uploads the profile picture (`src/profile-photo.js`, made from `docs/profil.png`; `"photo":"set"`). The name is set in
+   BotFather; to use your own picture, set it there (`/setuserpic`) after this step.
 6. **Claim it.** Send `/start` to your bot. The first chat to do so becomes the owner, and from then on the bot answers
    only that chat. So do this right after step 5.
 
@@ -317,7 +318,7 @@ header.
 | `src/news.js` | RSS/Atom reading and news selection |
 | `src/ai.js` | Optional AI summary |
 | `src/telegram.js`, `src/setup.js` | Telegram API, webhook setup, ownership |
-| `src/profile.js` | The bot's Telegram profile: description and command menu, in four languages |
+| `src/profile.js`, `src/profile-photo.js` | The bot's Telegram profile: description and command menu in four languages, picture |
 | `src/dashboard.js` | The dashboard page: ticker, market cards, markets table, news, bot section (four languages) |
 | `src/savings.js` | Savings calculator: sums, texts (four languages) and page section |
 | `src/assistant.js` | Site assistant: question box and daily summary (Pusula, Workers AI), limits |
