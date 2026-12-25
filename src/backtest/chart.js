@@ -161,7 +161,7 @@ export function heat({ xs, ys, cells, xTitle, yTitle, fmtAxis }) {
       const c = cells[a][b];
       if (!c) { html += '<td class="na" aria-hidden="true">·</td>'; return; }
       const alpha = r2(0.1 + Math.min(1, Math.abs(c.v)) * 0.55);
-      const color = c.v < 0 ? `rgba(255,122,69,${alpha})` : `rgba(212,168,64,${alpha})`;
+      const color = c.v < 0 ? `rgba(207,31,58,${alpha})` : `rgba(8,127,80,${alpha})`;
       html += `<td${c.own ? ' class="own"' : ''} style="background:${color}"><a href="${c.href}">${c.text}</a></td>`;
     });
     html += '</tr>';

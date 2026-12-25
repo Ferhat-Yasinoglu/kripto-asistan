@@ -92,6 +92,12 @@ export function readConfig(env) {
     aiModel: env.AI_MODEL || 'claude-opus-5-5',
     hasTelegram: Boolean(env.TELEGRAM_BOT_TOKEN),
     hasAi: Boolean(env.ANTHROPIC_API_KEY),
+    // Sitenin yapay zekâsı (assistant.js): Pusula ağ geçidi (anahtar varsa) ve Workers AI.
+    pusulaUrl: /^https:\/\/[^\s]+$/.test(env.PUSULA_URL || '') ? env.PUSULA_URL.replace(/\/+$/, '') : 'https://pusula.fyajan.com/v1',
+    pusulaKey: env.PUSULA_API_KEY || null,
+    pusulaModel: env.PUSULA_MODEL || 'auto',
+    workersModel: env.WORKERS_AI_MODEL || '@cf/google/gemma-4-26b-a4b-it',
+    asksPerDay: Math.round(num(env.ASKS_PER_DAY, 100, 0, 5000)),
     // Ortak kip: bot /start yazan herkese hizmet verir; her kullanıcının kaydı ayrı tutulur.
     publicMode: String(env.PUBLIC_MODE || '').toLowerCase() === 'true',
     maxUsers: Math.round(num(env.MAX_USERS, 40, 1, 5000)),

@@ -38,6 +38,11 @@ export async function forget(kv, scope = null) {
 // Son ölçülen fiyat: tanıtım sayfasındaki canlı şerit buradan okur (sayfa dış istek yapmaz).
 export const loadMarket = (kv) => get(kv, 'market', null);
 export const saveMarket = (kv, value) => put(kv, 'market', value);
+// Site yapay zekâsı: günlük soru sayacı { day, n } (soru saklanmaz) ve dil başına son piyasa yorumu.
+export const loadAsks = (kv) => get(kv, 'asks', {});
+export const saveAsks = (kv, value) => put(kv, 'asks', value);
+export const loadBrief = (kv) => get(kv, 'brief', {});
+export const saveBrief = (kv, value) => put(kv, 'brief', value);
 export const loadMeta = (kv) => get(kv, 'meta', {});
 export const saveMeta = (kv, value) => put(kv, 'meta', value);
 export const loadWebhook = (kv) => get(kv, 'webhook', null);

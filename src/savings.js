@@ -128,8 +128,11 @@ export function parseSavings(get, coins) {
   const raw = String(get('sa') ?? '').trim().replace(',', '.');
   const n = /^\d{1,9}(\.\d{1,6})?$/.test(raw) ? Math.round(Number(raw) * 100) / 100 : FIRST.sa;
   const y = Number(get('sy'));
-  return { coin: coins.includes(c) ? c : coins[0], amount: Math.min(AMOUNT[1], Math.max(AMOUNT[0], n)), years: YEARS.includes(y) ? y : FIRST.sy };
+  return { coin: coins.includes(c) ? c : coins[0], amount: Math.min(AMOUNT[1], Math.max(AMOUNT[0], n)), years: Number.isInteger(y) && y >= 1 && y <= 10 ? y : FIRST.sy };
 }
+
+// Seçenekler: hazır süreler ve (adresten ya da soru kutusundan gelen) o anki süre.
+const yearList = (s) => [...new Set([...YEARS, s.years])].sort((a, b) => a - b);
 
 export const savingsQuery = (s) => `sc=${encodeURIComponent(s.coin)}&sa=${s.amount}&sy=${s.years}`;
 
@@ -162,15 +165,15 @@ export function computeSavings(spec, hist) {
     if (main.value[i] > main.value[peakAt]) peakAt = i;
     if (r < worst) { worst = r; worstAt = i; }
   }
-  const starts = YEARS.map((years) => ({ years, run: plan(hist, spec.amount, years * 12) }))
+  const starts = yearList(spec).map((years) => ({ years, run: plan(hist, spec.amount, years * 12) }))
     .filter((x) => x.run.full).map(({ years, run }) => ({ years, paid: run.paid, final: run.final }));
   return { ...main, worst: worst < -0.01 ? worst : 0, worstAt, peakAt, fall: main.final / main.value[peakAt] - 1, below: below / main.t.length, starts };
 }
 
 export const SAVINGS_CSS = `
-.say{margin:0 0 10px;color:var(--foam);text-wrap:pretty}
-.say.dim{color:var(--mist-dim);font-size:.8125rem}
-.t tr.on th{color:var(--gold-hi);font-weight:650}
+.say{margin:0 0 10px;color:var(--ink);text-wrap:pretty}
+.say.dim{color:var(--ink3);font-size:.8125rem}
+.t tr.on th{color:var(--blue);font-weight:650}
 .t a{color:inherit}
 @media (max-width:40rem){:lang(fa) .xl span:nth-child(even){display:none}.savet th,.savet td{padding-inline:5px}.savet td{font-size:12px}}
 `;
@@ -224,7 +227,7 @@ export function savingsSection(cfg, { lang, spec, coins, hist }) {
 <form class="form" method="get" action="/${L}#sr">
 <fieldset><legend><b>1</b>${t.coin}</legend><div class="chips">${coins.map((c) => radio('sc', c, esc(symbolOf(c)), c === spec.coin)).join('')}</div></fieldset>
 <fieldset><legend><b>2</b><label for="sa">${t.amount(esc(cur))}</label></legend><input id="sa" type="number" name="sa" inputmode="decimal" min="${AMOUNT[0]}" max="${AMOUNT[1]}" step="any" value="${spec.amount}" required></fieldset>
-<fieldset><legend><b>3</b>${t.since}</legend><div class="chips">${YEARS.map((y) => radio('sy', y, t.years(y), y === spec.years)).join('')}</div></fieldset>
+<fieldset><legend><b>3</b>${t.since}</legend><div class="chips">${yearList(spec).map((y) => radio('sy', y, t.years(y), y === spec.years)).join('')}</div></fieldset>
 <button class="btn big run" type="submit">${t.run} <span aria-hidden="true">→</span></button>
 </form>
 <div class="res" id="sr">${r ? resultHtml(t, f, L, spec, r, cur) : `<p class="err" role="alert">${t.error}</p>`}</div>

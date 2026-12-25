@@ -15,6 +15,20 @@ crons = ["2,17,32,47 * * * *", "9,24,39,54 * * * *"]
 [[kv_namespaces]]
 binding = "STATE"
 
+# Sitenin yapay zekâsı: Workers AI (anahtar istemez; hesabın günlük ücretsiz payından gider).
+# The site's AI: Workers AI (no key needed; uses the account's free daily allocation).
+[ai]
+binding = "AI"
+
+# Soru kutusu: aynı adresten dakikada en çok 5 soru / question box: at most 5 questions a minute per address.
+[[ratelimits]]
+name = "ASK_LIMIT"
+namespace_id = "7301"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
 [vars]
 LANGUAGE = "tr"                 # tr | de | en | fa
 TIMEZONE = "Europe/Berlin"
@@ -29,6 +43,9 @@ MAX_BREAKING_PER_DAY = "6"      # günde en çok kaç acil haber
 SAVINGS_PLAN_DAY = ""           # Sparplan günü (1-28); boş = hatırlatma yok
 HOLDING_PERIOD_YEARS = "1"      # vergisiz satış için bekleme süresi; 0 = izleme
 AI_MODEL = "claude-opus-5-5"    # yalnızca ANTHROPIC_API_KEY girilirse kullanılır
+ASKS_PER_DAY = "100"            # sitedeki soru kutusu: günde toplam en çok kaç soru
+PUSULA_URL = "https://pusula.fyajan.com/v1"   # yalnızca PUSULA_API_KEY girilirse kullanılır / used only with a key
+PUSULA_MODEL = "auto"
 # Ortak kip: bot /start yazan herkese hizmet verir, tanıtım sayfasındaki düğme botu açar.
 # Shared mode: the bot serves everyone who sends /start; the landing page button opens the bot.
 # PUBLIC_MODE = "true"
@@ -42,5 +59,6 @@ AI_MODEL = "claude-opus-5-5"    # yalnızca ANTHROPIC_API_KEY girilirse kullanı
 # Cloudflare panosu → Worker → Settings → Variables and Secrets → tür: Secret
 #   TELEGRAM_BOT_TOKEN      (zorunlu / required)
 #   ANTHROPIC_API_KEY       (isteğe bağlı / optional)
+#   PUSULA_API_KEY          (isteğe bağlı: site yapay zekâsı önce Pusula'ya sorar / optional: ask Pusula first)
 #   COINGECKO_API_KEY       (isteğe bağlı / optional)
 #   TELEGRAM_CHAT_ID        (isteğe bağlı: sahibi elle sabitler / optional: pins the owner)

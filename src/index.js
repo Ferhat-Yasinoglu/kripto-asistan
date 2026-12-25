@@ -20,6 +20,7 @@ import { setupProfile } from './profile.js';
 import { loadMarket } from './state.js';
 import { dashboard } from './backtest/route.js';
 import { badgeSvg } from './badge.js';
+import { refreshBrief, siteAi } from './assistant.js';
 
 // /setup ile üretilen gizli değer önceliklidir; yoksa elle girilmiş WEBHOOK_SECRET kullanılır.
 async function webhookSecret(env) {
@@ -36,7 +37,10 @@ export default {
   async scheduled(event, env, ctx) {
     // İki zamanlayıcı: fiyat/piyasa ve haberler ayrı çalışır (bkz. wrangler.toml).
     const kind = event?.cron === NEWS_CRON ? 'news' : event?.cron === MARKET_CRON ? 'market' : undefined;
-    ctx.waitUntil(runScheduled(env, { kind }).catch((error) => console.log(`scheduled error: ${error?.name || 'unknown'}`)));
+    ctx.waitUntil(runScheduled(env, { kind }).catch((error) => console.log(`scheduled error: ${error?.name || 'unknown'}`))
+      // Haber turundan sonra sitedeki kısa piyasa yorumu (turda en çok bir dil).
+      .then(() => (kind === 'news' ? refreshBrief(env, readConfig(env)) : null))
+      .catch((error) => console.log(`brief error: ${error?.name || 'unknown'}`)));
   },
 
   async fetch(request, env, ctx) {
@@ -57,6 +61,11 @@ export default {
       }
       return dashboard(request, env, lang, { waitUntil: (p) => ctx.waitUntil(p) });
     }
+
+    // Soru kutusu: yalnızca POST. Adres elle açılırsa (ya da yenilenirse) panele dönülür.
+    const askPath = url.pathname.match(/^\/(tr|de|en|fa)\/ask\/?$/);
+    if (askPath && request.method === 'GET') return new Response(null, { status: 302, headers: { location: `/${askPath[1]}`, 'cache-control': 'no-store' } });
+    if (askPath && request.method === 'POST') return dashboard(request, env, askPath[1], { ask: true, waitUntil: (p) => ctx.waitUntil(p) });
 
     // Arama motorları ayar bileşimlerini tek tek gezmesin (her biri ayrı bir hesap demektir).
     if (request.method === 'GET' && url.pathname === '/robots.txt') {
@@ -80,7 +89,7 @@ export default {
       const cfg = readConfig(env);
       const storage = Boolean(env.STATE);
       const owner = storage ? await ownerChat(env).catch(() => null) : null;
-      const body = { ok: true, storage, telegram: cfg.hasTelegram, webhookSecret: Boolean(await webhookSecret(env)), owner: Boolean(owner), public: cfg.publicMode, ai: cfg.hasAi };
+      const body = { ok: true, storage, telegram: cfg.hasTelegram, webhookSecret: Boolean(await webhookSecret(env)), owner: Boolean(owner), public: cfg.publicMode, ai: cfg.hasAi, siteAi: siteAi(env, cfg) ? (cfg.pusulaKey ? 'pusula' : 'workers-ai') : false };
       // ?feeds=1: haber kaynaklarının son okunuş durumu. Zamanlayıcının kaydından okunur; bu istek dışarıya gitmez.
       if (url.searchParams.get('feeds') === '1' && storage) {
         const report = await loadFeedReport(env.STATE).catch(() => ({}));

@@ -49,7 +49,7 @@ test('birikim: en kötü an ve altta geçen süre; kısa geçmişte eldeki kadar
 
 test('birikim ayarları: bozuk değer varsayılana döner, sınır dışı sınırlanır', () => {
   assert.deepEqual(read(''), { coin: 'bitcoin', amount: 50, years: 3 });
-  assert.deepEqual(read('sc=dogecoin&sa=<b>&sy=4'), { coin: 'bitcoin', amount: 50, years: 3 });
+  assert.deepEqual(read('sc=dogecoin&sa=<b>&sy=11'), { coin: 'bitcoin', amount: 50, years: 3 });
   assert.equal(read('sa=0').amount, 1);
   assert.equal(read('sa=999999999').amount, 100000);
   assert.equal(read('sa=12,345').amount, 12.35);

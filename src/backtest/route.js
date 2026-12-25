@@ -2,6 +2,7 @@
 //   GET  /{dil}                 → panel; test bölümünde varsayılan test (ilk coin, aylık düzenli alım)
 //   GET  /{dil}?c=…&s=…         → adresteki ayarlarla test; kurallı olmayan adres kurallısına yönlenir
 //   GET  /{dil}?sc=…&sa=…&sy=… → birikim hesaplayıcı (coin, aylık tutar, yıl); testin ayarlarıyla birlikte de olabilir
+//   POST /{dil}/ask            → soru kutusu: yapay zekâ yanıtı ve gerekiyorsa birikim hesabı (soru saklanmaz)
 //   POST /{dil}                 → yüklenen CSV dosyasıyla test (dosya saklanmaz)
 // Hiçbir şey kalıcı olarak yazılmaz: fiyat geçmişi ve üretilen sayfa yalnızca Cloudflare'in geçici
 // önbelleğinde tutulur. Her istek sınırlı iş yapar: ayarlar sınırlanır, dosya boyutu sınırlıdır.
@@ -11,7 +12,8 @@ import { parseSpec, specQuery } from './strategies.js';
 import { runTest } from './run.js';
 import { historyCoins, loadHistory, parseCsv, MAX_CSV_BYTES } from './data.js';
 import { dashboardPage } from '../dashboard.js';
-import { loadMarket, loadPool } from '../state.js';
+import { loadMarket, loadPool, loadBrief } from '../state.js';
+import { ask, siteAi, MAX_QUESTION } from '../assistant.js';
 import { parseSavings, savingsQuery, SAVE_KEYS } from '../savings.js';
 
 // Panelde canlı fiyatlar da var: sayfa en çok 5 dakika saklanır (bot 15 dakikada bir ölçer).
@@ -46,14 +48,41 @@ export async function dashboard(request, env, lang, deps = {}) {
   const waitUntil = deps.waitUntil || null;
   const path = `/${lang}`;
   const live = async () => {
-    if (!env.STATE) return { market: null, news: [] };
-    const [market, news] = await Promise.all([loadMarket(env.STATE).catch(() => null), loadPool(env.STATE).catch(() => [])]);
-    return { market, news };
+    if (!env.STATE) return { market: null, news: [], brief: null };
+    const [market, news, briefs] = await Promise.all([loadMarket(env.STATE).catch(() => null), loadPool(env.STATE).catch(() => []), loadBrief(env.STATE).catch(() => ({}))]);
+    return { market, news, brief: briefs[lang] ?? null };
   };
-  const page = async (desk, query, options, savings = null) => {
-    const { market, news } = await live();
-    return html(dashboardPage(cfg, { lang, market, news, query, savings, noindex: request.method === 'POST', now: deps.now ?? Date.now(), desk: { coins, origin: url.origin, ...desk } }), lang, options);
+  const page = async (desk, query, options, savings = null, reply = null) => {
+    const { market, news, brief } = reply?.live ?? await live();
+    return html(dashboardPage(cfg, { lang, market, news, brief, reply, ai: siteAi(env, cfg), query, savings, noindex: request.method === 'POST', now: deps.now ?? Date.now(), desk: { coins, origin: url.origin, ...desk } }), lang, options);
   };
+
+  const load = (coin, tf) => loadHistory(cfg, coin, tf, { fetcher: deps.fetch || fetch, cache, cacheBase: url.origin, waitUntil });
+
+  if (request.method === 'POST' && deps.ask) {
+    const site = request.headers.get('sec-fetch-site');
+    const type = String(request.headers.get('content-type') || '').toLowerCase();
+    const length = Number(request.headers.get('content-length'));
+    let question = '';
+    let bad = 0;
+    // Başka bir siteden gönderilen form ziyaretçinin adına soru harcamasın.
+    if (site && site !== 'same-origin') bad = 403;
+    else if (!type.startsWith('application/x-www-form-urlencoded')) bad = 415;
+    else if (!(length > 0 && length <= 8192)) bad = length > 8192 ? 413 : 411;
+    else question = new URLSearchParams(await request.text()).get('q') ?? '';
+    const now = await live();
+    const out = bad ? { error: bad === 413 ? 'long' : 'empty' }
+      : await ask(env, cfg, lang, question, { ip: request.headers.get('cf-connecting-ip') || '', now: deps.now ?? Date.now(), fetcher: deps.fetch || fetch, coins, ...now });
+    const status = bad || { empty: 400, long: 413, off: 503, busy: 429, limit: 429, failed: 502 }[out.error] || 200;
+    const spec = parseSpec((name) => FIRST[name] ?? null, coins.length ? coins : ['']);
+    const saveSpec = out.calc ?? parseSavings(() => null, coins);
+    const reply = { ...out, question: question.trim().slice(0, MAX_QUESTION), live: now };
+    if (!coins.length) return page({ spec, error: { kind: 'noCoins' } }, '', { status }, null, reply);
+    const [hist, saveHist] = await Promise.all([load(spec.c, spec.tf), load(saveSpec.coin, 'w')]);
+    const result = hist ? runTest(spec, hist) : null;
+    const desk = result && !result.error ? { spec, hist, result } : { spec, error: { kind: 'noData' } };
+    return page(desk, '', { status }, { spec: saveSpec, coins, hist: saveHist }, reply);
+  }
 
   if (request.method === 'POST') {
     const blank = parseSpec(() => null, coins.length ? coins : ['']);
@@ -106,7 +135,6 @@ export async function dashboard(request, env, lang, deps = {}) {
       if (hit) return hit;
     } catch { /* önbellek okunamadıysa sayfa yeniden üretilir */ }
   }
-  const load = (coin, tf) => loadHistory(cfg, coin, tf, { fetcher: deps.fetch || fetch, cache, cacheBase: url.origin, waitUntil });
   const shared = spec.tf === 'w' && spec.c === saveSpec.coin; // aynı fiyat geçmişi iki kez istenmez
   const first = load(spec.c, spec.tf);
   const [hist, saveHist] = await Promise.all([first, shared ? first : load(saveSpec.coin, 'w')]);

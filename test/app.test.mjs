@@ -238,10 +238,10 @@ test('worker: /health kurulum durumunu gösterir, gizli değer sızdırmaz', asy
   const ctx = { waitUntil: () => {} };
   const get = async (env) => (await worker.fetch(new Request('https://w.example/health'), env, ctx)).text();
   const body = await get(ENV());
-  assert.deepEqual(JSON.parse(body), { ok: true, storage: true, telegram: true, webhookSecret: true, owner: true, public: false, ai: false });
+  assert.deepEqual(JSON.parse(body), { ok: true, storage: true, telegram: true, webhookSecret: true, owner: true, public: false, ai: false, siteAi: false });
   assert.ok(!body.includes('test-token') && !body.includes('secret-secret'));
   const fresh = JSON.parse(await get(ENV({ TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '', WEBHOOK_SECRET: '' })));
-  assert.deepEqual(fresh, { ok: true, storage: true, telegram: false, webhookSecret: false, owner: false, public: false, ai: false });
+  assert.deepEqual(fresh, { ok: true, storage: true, telegram: false, webhookSecret: false, owner: false, public: false, ai: false, siteAi: false });
   const claimed = JSON.parse(await get(ENV({ TELEGRAM_CHAT_ID: '', STATE: fakeKV({ setup: { chatId: '7' } }) })));
   assert.equal(claimed.owner, true);
 });
@@ -437,7 +437,7 @@ test('site: dört dil, sağdan sola Farsça, piyasa tablosu yalnızca ölçüm v
   assert.equal(fa.headers.get('content-language'), 'fa');
   const faHtml = await fa.text();
   assert.match(faHtml, /<html lang="fa" dir="rtl">/);
-  assert.match(faHtml, /بازار در یک نگاه/);
+  assert.match(faHtml, /امروز در رمزارز چه خبر است/);
   assert.ok(faHtml.includes('class="mkt"'));
   assert.ok(!/<script/i.test(faHtml));
 
@@ -446,7 +446,7 @@ test('site: dört dil, sağdan sola Farsça, piyasa tablosu yalnızca ölçüm v
   assert.equal(de.headers.get('vary'), 'Accept-Language');
   assert.equal(de.headers.get('location'), '/de');
   const deHtml = await (await get('/de', env)).text();
-  assert.match(deHtml, /Der Markt auf einen Blick/);
+  assert.match(deHtml, /Was macht Krypto heute/);
   assert.match(deHtml, /78\.412\s€/);
   assert.match(deHtml, /−2,4 %/);
   assert.match(deHtml, /class="spark sp-up"/);
@@ -605,7 +605,7 @@ test('worker: zamanlayıcı türü, kaynak durumu ve sitede piyasa satırı', as
   const withFeeds = await (await worker.fetch(new Request('https://w.example/health?feeds=1'), env, ctx)).json();
   assert.deepEqual(withFeeds.feeds, [{ feed: 'https://news.example/feed', ok: true, count: 12, at: NOW }]);
   const html = await offline(async () => (await worker.fetch(new Request('https://w.example/en'), env, ctx)).text());
-  assert.match(html, /class="gauge"/);
-  assert.match(html, /62<small>Greed<\/small>/i);
+  assert.match(html, /62 <small>Greed<\/small>/i);
+  assert.match(html, /--m:62%/);
   assert.match(html, /54\.1%/);
 });
