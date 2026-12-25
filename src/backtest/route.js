@@ -16,7 +16,9 @@ import { loadMarket, loadPool, loadBrief } from '../state.js';
 import { ask, siteAi, MAX_QUESTION } from '../assistant.js';
 import { parseSavings, savingsQuery, SAVE_KEYS } from '../savings.js';
 
-// Panelde canlı fiyatlar da var: sayfa en çok 5 dakika saklanır (bot 15 dakikada bir ölçer).
+// Panelde canlı fiyatlar da var: sayfa sunucuda en çok 5 dakika saklanır (bot 15 dakikada bir ölçer).
+// Tarayıcıya hep «no-store» gider: saklanabilir yanıtta Cloudflare'ın alan adı ayarı (Browser Cache TTL)
+// süreyi 4 saate çıkarıyor ve ziyaretçi eski fiyatı görüyordu.
 const PAGE_SECONDS = 300;
 // Çok parçalı gövdede dosyanın yanında form alanları ve ayraçlar da vardır.
 const FORM_OVERHEAD = 16 * 1024;
@@ -132,7 +134,7 @@ export async function dashboard(request, env, lang, deps = {}) {
   if (cache) {
     try {
       const hit = await cache.match(key);
-      if (hit) return hit;
+      if (hit) return html(hit.body, lang);
     } catch { /* önbellek okunamadıysa sayfa yeniden üretilir */ }
   }
   const shared = spec.tf === 'w' && spec.c === saveSpec.coin; // aynı fiyat geçmişi iki kez istenmez
@@ -143,9 +145,9 @@ export async function dashboard(request, env, lang, deps = {}) {
   if (!hist) return page({ spec, error: { kind: 'noData' } }, query, {}, savings);
   const result = runTest(spec, hist);
   if (result.error) return page({ spec, hist, error: { kind: 'short', have: result.have, need: result.need } }, query, {}, savings);
-  const response = await page({ spec, hist, result }, query, saveHist ? { cache: `public, max-age=${PAGE_SECONDS}` } : {}, savings);
+  const response = await page({ spec, hist, result }, query, {}, savings);
   if (cache && saveHist) {
-    const put = cache.put(key, response.clone()).catch(() => {});
+    const put = cache.put(key, html(response.clone().body, lang, { cache: `public, max-age=${PAGE_SECONDS}` })).catch(() => {});
     if (waitUntil) waitUntil(put);
     else await put;
   }

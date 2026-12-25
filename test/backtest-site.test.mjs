@@ -369,11 +369,14 @@ test('önbellek: aynı adresin ikinci isteği hesap yapmadan yanıtlanır', asyn
   const calls = [];
   const deps = { fetch: fakeKraken(calls), cache };
   const first = await get('/tr?c=bitcoin&tf=d&s=ma&f=20&l=50', deps);
-  assert.match(first.headers.get('cache-control'), /public/);
+  // Sunucu önbelleği 5 dakika; tarayıcıya saklama yok (yoksa eski fiyat kalır).
+  assert.equal(first.headers.get('cache-control'), 'no-store');
   const body = await first.text();
   // İki istek: testin günlük, birikim hesabının haftalık fiyatları.
   assert.equal(calls.length, 2);
   const second = await get('/tr?c=bitcoin&tf=d&s=ma&f=20&l=50', deps);
+  assert.equal(second.headers.get('cache-control'), 'no-store');
+  assert.match(second.headers.get('content-security-policy'), /default-src 'none'/);
   assert.equal(await second.text(), body);
   assert.equal(calls.length, 2);
   // Başka bir kural aynı fiyat verisini önbellekten alır, sayfası ayrı saklanır.
