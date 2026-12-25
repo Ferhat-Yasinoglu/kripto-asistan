@@ -51,19 +51,18 @@ export function badgeSvg(snapshot, now, lang = 'en') {
   const dw = Math.round([...detail].length * cw + 24);
   const W = lw + dw;
   const live = state === 'live';
-  const dot = live ? '#ffd36e' : state === 'paused' ? '#ff7a45' : '#8a7e64';
+  const dot = live ? '#ffd91a' : state === 'paused' ? '#ff8a3d' : '#c3cdff';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="28" viewBox="0 0 ${W} 28" role="img" aria-label="${esc(`${label}: ${detail}`)}">` +
     `<title>${esc(`${label}: ${detail}`)}</title>` +
     `<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:13px}` +
     `.p{transform-box:fill-box;transform-origin:center;animation:p 2.4s ease-out infinite;opacity:0}` +
     `@keyframes p{0%{opacity:.9;transform:scale(.5)}70%,100%{opacity:0;transform:scale(1.8)}}` +
     `@media (prefers-reduced-motion:reduce){.p{animation:none}}</style>` +
-    `<rect x=".5" y=".5" width="${W - 1}" height="27" rx="13.5" fill="#1a1712" stroke="#2e281b"/>` +
-    `<path d="M14 .5H${lw}V27.5H14A13.5 13.5 0 0 1 14 .5Z" fill="#0a0a0c"/>` +
-    `<line x1="${lw}" y1="1" x2="${lw}" y2="27" stroke="#2e281b"/>` +
+    `<rect x=".5" y=".5" width="${W - 1}" height="27" rx="13.5" fill="#ffffff" stroke="#1a3cff"/>` +
+    `<path d="M14 .5H${lw}V27.5H14A13.5 13.5 0 0 1 14 .5Z" fill="#1a3cff"/>` +
     (live ? `<circle class="p" cx="16" cy="14" r="5" fill="none" stroke="${dot}" stroke-width="1.5"/>` : '') +
     `<circle cx="16" cy="14" r="4" fill="${dot}"/>` +
-    `<text x="28" y="18.5" fill="${live ? '#ffd36e' : '#bfb293'}" textLength="${Math.round(label.length * cw)}" lengthAdjust="spacingAndGlyphs" font-weight="700">${esc(label)}</text>` +
-    `<text x="${lw + 12}" y="18.5" fill="#f7f0df" textLength="${Math.round([...detail].length * cw)}" lengthAdjust="spacingAndGlyphs">${esc(detail)}</text>` +
+    `<text x="28" y="18.5" fill="#ffffff" textLength="${Math.round(label.length * cw)}" lengthAdjust="spacingAndGlyphs" font-weight="700">${esc(label)}</text>` +
+    `<text x="${lw + 12}" y="18.5" fill="#0a1433" textLength="${Math.round([...detail].length * cw)}" lengthAdjust="spacingAndGlyphs">${esc(detail)}</text>` +
     `</svg>`;
 }

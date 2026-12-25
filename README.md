@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://kripto-asistan.fyajan.com/en"><img src="docs/readme/baslik.svg" width="100%" alt="Kripto Asistan: «You save; it keeps watch.» A turning compass; below it «No buy/sell advice · no price predictions» and a scrolling strip of features: price alerts, urgent news, morning brief, plan reminders, savings summary, strategy test, four languages"></a>
+<a href="https://kripto-asistan.fyajan.com/en"><img src="docs/readme/baslik.svg" width="100%" alt="Kripto Asistan: «You save; it keeps watch.» Five price lines start at one point and drift apart; below them a scrolling yellow strip of features: price alerts, urgent news, morning brief, plan reminders, savings summary, strategy test, four languages"></a>
 
 <a href="https://kripto-asistan.fyajan.com/en"><img src="docs/readme/dugme-site.svg" height="44" alt="Live site"></a>
 <a href="https://t.me/fy_kripto_asistan_bot"><img src="docs/readme/dugme-telegram.svg" height="44" alt="Open in Telegram"></a>
@@ -20,12 +20,12 @@ The shared bot is open to everyone: press «Start» in Telegram and that is it. 
 stores is your chat id and the purchases you type; `/forget` deletes everything.
 
 <p align="center">
-<a href="#what-it-does"><img src="docs/readme/kart-fiyat.svg" width="49%" alt="01 Price alerts: five coins over 1 hour, 24 hours and 7 days; tells you when a threshold is hit"></a>
-<a href="#what-it-does"><img src="docs/readme/kart-haber.svg" width="49%" alt="02 Urgent news: ten outlets and Binance announcements; hacks, bankruptcies and bans within fifteen minutes"></a>
-<a href="#what-it-does"><img src="docs/readme/kart-ozet.svg" width="49%" alt="03 Morning brief: prices, the market and five headlines every morning"></a>
-<a href="#what-it-does"><img src="docs/readme/kart-plan.svg" width="49%" alt="04 Plan reminders: your buy day, the day a holding period ends and the yearly statement"></a>
-<a href="#what-it-does"><img src="docs/readme/kart-birikim.svg" width="49%" alt="05 Savings summary: invested, average cost and current value from the purchases you log with /buy"></a>
-<a href="#strategy-test-desk"><img src="docs/readme/kart-test.svg" width="49%" alt="06 Strategy test desk: try a rule on past prices and compare it with buy and hold"></a>
+<a href="#what-it-does"><img src="docs/readme/kart-fiyat.svg" width="49%" alt="Price alerts: five coins over 1 hour, 24 hours and 7 days; tells you when a threshold is hit"></a>
+<a href="#what-it-does"><img src="docs/readme/kart-haber.svg" width="49%" alt="Urgent news: ten outlets and Binance announcements; hacks, bankruptcies and bans within fifteen minutes"></a>
+<a href="#what-it-does"><img src="docs/readme/kart-ozet.svg" width="49%" alt="Morning brief: prices, the market and five headlines every morning"></a>
+<a href="#what-it-does"><img src="docs/readme/kart-plan.svg" width="49%" alt="Plan reminders: your buy day, the day a holding period ends and the yearly statement"></a>
+<a href="#what-it-does"><img src="docs/readme/kart-birikim.svg" width="49%" alt="Savings summary: invested, average cost and current value from the purchases you log with /buy"></a>
+<a href="#strategy-test-desk"><img src="docs/readme/kart-test.svg" width="49%" alt="Strategy test desk: try a rule on past prices and compare it with buy and hold"></a>
 </p>
 
 <p align="center">
@@ -132,7 +132,7 @@ Cloudflare plan is enough. No computer needed; every step works in a phone brows
    the Worker page); you should see `"ok":true`. The Worker creates a random webhook secret, stores it in KV and tells
    Telegram its address. Opening the address again renews the secret. The same step fills in the bot's Telegram profile:
    description, short description and command menu, in four languages (`"profile":{"ok":true…}` in the answer). Name and
-   picture are set in BotFather; a square profile picture is ready in `docs/profil.png` (`/setuserpic`).
+   picture are set in BotFather; a square profile picture is ready in `docs/profil.png` (`/setuserpic`; source `docs/kaynak/profil.html`).
 6. **Claim it.** Send `/start` to your bot. The first chat to do so becomes the owner, and from then on the bot answers
    only that chat. So do this right after step 5.
 
@@ -184,7 +184,7 @@ bot; in single-user mode it opens this repository. This repository's live page:
 - **Four languages:** `/` follows the browser's language; `/en`, `/de`, `/tr`, `/fa` open that language directly. Persian
   runs right to left. «Reduce motion» stops the ticker and all other animation.
 
-<p align="center"><img src="docs/dashboard.png" width="100%" alt="The live dashboard in English: a price ticker, four market cards (total market change, Bitcoin dominance, Fear and Greed gauge, stablecoins), a markets table with 7-day mini charts, latest news with urgent and watched tags, the strategy test and the Telegram bot section"></p>
+<p align="center"><img src="docs/dashboard.png" width="100%" alt="The live dashboard in English: a blue opening with the question box and the 7-day chart of five coins, a yellow price tape, the fear and greed scale, a markets table with small charts and the latest news"></p>
 
 ## Strategy test desk
 
@@ -344,7 +344,7 @@ To regenerate the test desk's reference values (optional; needs Python and `pip 
 Kraken `OHLC` answers (`interval=1440` and `interval=10080`).
 
 The animated images in this README (`docs/readme/*.svg`) are generated by `node tools/readme/uret.mjs` (needs Python and
-`pip install fonttools brotli`). No scripts and no outside resources; the fonts (Instrument Serif, Geist, Geist Mono;
+`pip install fonttools brotli`). No scripts and no outside resources; the fonts (Geist, Geist Mono;
 SIL OFL 1.1, licenses in `tools/readme/fonts/`) are embedded in each image, reduced to the letters it uses. The example
 chat uses the bot's own messages from `src/i18n.js`. `docs/dashboard.png` and `docs/test-desk.png` are screenshots of the
 live English page (`/en`, 1280 pixels wide; the test section shows its default, monthly BTC purchases). Market value, volume, Bitcoin's share and the total market come from CoinGecko; without a `COINGECKO_API_KEY` Cloudflare's shared addresses are often refused, prices then come from Kraken and those columns and cards are left out. `docs/cover.png` (source `docs/kaynak/cover.html`, 1280×640 at 2×) is ready to use as the repository's social preview (Settings → Social preview).
